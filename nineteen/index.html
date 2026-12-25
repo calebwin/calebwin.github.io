@@ -107,10 +107,10 @@ const NEAR = CELL.map(a => CELL.flatMap((b, j) => { const d = Math.hypot(a[0] - 
 const POINTS = [0, 0, 0, 1, 2, 4, 6, 9, 12], pts = w => POINTS[Math.min(w.length, 8)];
 const BAG = "eeeeeeeeeeeaaaaaaaaiiiiiiioooooootttttttrrrrrrnnnnnnssssssllllldddduuuggghhhccmmmppbbyyffwwkv";
 
-let WORDS = [], MASK, COMMON = 0, SEEDS = [];
+let WORDS = [], MASK, COMMON = 0, SEEDS = [], BLOCK = new Set();
 const maskOf = w => { let m = 0; for (let i = 0; i < w.length; i++) m |= 1 << (w.charCodeAt(i) - 97); return m; };
-function useWords({ common, rest }) {
-  WORDS = common.concat(rest); COMMON = common.length;
+function useWords([{ common, rest }, { more, block }]) { // boards depend on "common" and its order alone, so it never changes; "more" is only accepted
+  WORDS = common.concat(rest, more); COMMON = common.length; BLOCK = new Set(block);
   MASK = new Int32Array(WORDS.length); WORDS.forEach((w, i) => MASK[i] = maskOf(w));
   SEEDS = common.filter(w => w.length > 6 && w.length < 11);
 }
@@ -128,7 +128,7 @@ function trace(letters, w) {
 }
 function solve(letters) {
   const have = maskOf(letters.join("")), all = new Map(); let common = 0;
-  for (let i = 0; i < WORDS.length; i++) if (!(MASK[i] & ~have) && trace(letters, WORDS[i])) { all.set(WORDS[i], i < COMMON); if (i < COMMON) common++; }
+  for (let i = 0; i < WORDS.length; i++) if (!(MASK[i] & ~have) && trace(letters, WORDS[i])) { if (i < COMMON) common++; if (!BLOCK.has(WORDS[i])) all.set(WORDS[i], i < COMMON); }
   return { all, common };
 }
 function dice(text) { // same text, same numbers, on every device
@@ -215,7 +215,7 @@ const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, SPRING = "cu
 let net = null, opened = Date.now(), off = 0, view = "";
 let id = "", name = "", playing = false, beats = 0, t0 = 0;
 let key = "", phase = "", board = null, mine = [], touched = false;
-let path = [], typed = "", drag = null, tail = null, tiles = [];
+let path = [], typed = "", stale = null, drag = null, tail = null, tiles = [];
 const crowd = new Map(); // everyone seen this round: id -> {name, w, here}
 const now = () => Date.now() + off;
 const clean = n => String(n ?? "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 14) || "?";
@@ -310,7 +310,7 @@ function deal(letters) {
 }
 const drawLine = () => { const p = path.map(i => CELL[i]); if (tail && p.length) p.push(tail); $("line").setAttribute("points", p.map(c => c[0].toFixed(3) + "," + c[1].toFixed(3)).join(" ")); };
 function setPath(p, text) {
-  path = p; typed = text ?? p.map(i => tiles[i].textContent).join(""); if (!p.length) tail = null;
+  stale = null; path = p; typed = text ?? p.map(i => tiles[i].textContent).join(""); if (!p.length) tail = null;
   tiles.forEach((t, i) => t.classList.toggle("on", p.includes(i))); drawLine();
   $("word").textContent = view === "lobby" ? "" : typed; $("slot").classList.toggle("ready", p.length > 2 && view === "play");
 }
@@ -364,14 +364,14 @@ function submit(end) {
   } else if (!end) {
     drawLine(); const old = mine.includes(w) && [...$("found").children].find(e => e.dataset.w === w);
     if (!calm) { old?.animate?.([{ transform: "scale(1.5)" }, { transform: "none" }], 400); $("slot").animate?.([0, -9, 8, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 320); }
-    $("say").textContent = old ? "Already found" : "Not a word here"; const was = typed; setTimeout(() => typed === was && !drag && setPath([]), calm ? 0 : 260);
+    $("say").textContent = old ? "Already found" : "Not a word here"; const mark = stale = {}; setTimeout(() => stale === mark && setPath([]), calm ? 0 : 260); // the next letter already starts a new word
   }
 }
 addEventListener("keydown", e => {
   if (view !== "play" || e.metaKey || e.ctrlKey || e.altKey) return;
   if (document.activeElement === $("again") && (e.key === "Enter" || e.key === " ")) return;
   const k = e.key.toLowerCase(); let next = typed;
-  if (/^[a-z]$/.test(k)) next += k; else if (k === "backspace") next = next.slice(0, -1); else if (k === "escape") next = ""; else if (k === "enter" || k === " ") { e.preventDefault(); touched = true; return submit(); } else return;
+  if (/^[a-z]$/.test(k)) next = stale ? k : next + k; else if (k === "backspace") next = next.slice(0, -1); else if (k === "escape") next = ""; else if (k === "enter" || k === " ") { e.preventDefault(); touched = true; return submit(); } else return;
   e.preventDefault(); touched = true; if (next.length > 19) return;
   setPath((next && trace(board.letters, next)) || [], next);
 });
@@ -379,7 +379,7 @@ let box = null;
 const spot = e => [(e.clientX - box.left) / box.width * 5, (e.clientY - box.top) / box.height * 4.464];
 const cellAt = ([x, y]) => CELL.findIndex(c => Math.hypot(c[0] - x, c[1] - y) < .42);
 $("board").addEventListener("pointerdown", e => {
-  if (view !== "play") return; e.preventDefault(); box = $("board").getBoundingClientRect(); const c = cellAt(spot(e)); if (c < 0) return; touched = true;
+  if (view !== "play") return; e.preventDefault(); box = $("board").getBoundingClientRect(); const c = cellAt(spot(e)); if (c < 0) return; touched = true; if (stale) setPath([]);
   try { $("board").setPointerCapture(e.pointerId); } catch {}
   const last = path.at(-1); tail = null;
   if (path.length && c === last) { drag = null; return path.length > 2 ? submit() : setPath(path.slice(0, -1)); }
@@ -449,7 +449,7 @@ function lobby() {
   demo = setInterval(() => { if (view !== "lobby") return clearInterval(demo); const p = DEMO.paths[w]; i++; if (i > 0 && i <= p.length) setPath(p.slice(0, i)); else if (i > p.length + 4) { setPath([]); w = (w + 1) % DEMO.paths.length; i = -2; } }, 230);
 }
 let loading; const ready = Promise.race([syncClock(), new Promise(r => setTimeout(r, 2500))]);
-const getWords = () => loading ??= fetch("words.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(useWords).catch(() => { loading = null; throw 0; });
+const getWords = () => loading ??= Promise.all(["words.json", "more.json"].map(f => fetch(f).then(r => { if (!r.ok) throw 0; return r.json(); }))).then(useWords).catch(() => { loading = null; throw 0; });
 async function join(fresh) {
   if (playing || $("go").disabled) return; $("go").disabled = true;
   try {
