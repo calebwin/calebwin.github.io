@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Nineteen</title>
-<meta name="claude:search" content="A multiplayer word-hunt game. Everyone who has the page open gets the same honeycomb of nineteen letters for three minutes, links touching letters into words by typing, swiping or tapping, and sees the scores added up at the end before the next round starts. Flat yellow page whose colour drains as the clock runs. A letter-grid word game, a multiplayer party word search.">
+<meta name="description" content="A multiplayer word-hunt game. Everyone who has the page open gets the same honeycomb of nineteen letters for three minutes, links touching letters into words by typing, swiping or tapping, and sees the scores added up at the end before the next round starts. Flat yellow page whose colour drains as the clock runs. A letter-grid word game, a multiplayer party word search.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap" rel="stylesheet">
@@ -17,15 +17,15 @@ body{background:var(--empty);color:var(--ink);font:16px/1.4 Lexend,"Trebuchet MS
 button,input{font:inherit;color:inherit;border:0;border-radius:99px}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--hot);outline-offset:3px}
-#tide{position:fixed;inset:0;background:var(--full);transform-origin:bottom;transition:transform .3s linear;pointer-events:none}
+#tide{position:fixed;inset:0;background:var(--full);transform-origin:bottom;pointer-events:none;will-change:transform}
 main{position:relative;height:100%;max-width:640px;margin:auto;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;align-items:center;gap:clamp(6px,1.4vh,14px);--u:min(18.4vw,92px,11.2vh)}
-[data-view=lobby] main{justify-content:center;--u:min(15vw,76px,9.4vh)}
-h1{margin:0;font-size:clamp(36px,7vh,52px);line-height:1.05;font-weight:700;letter-spacing:-.03em}
+[data-view=lobby] main{justify-content:center;gap:clamp(14px,3vh,28px);--u:min(16.5vw,86px,9.6vh)}
 .top{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;position:relative}
 #clock{font-size:clamp(34px,6vh,48px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 #clock.low{animation:beat 1s infinite}
-#again{position:absolute;right:0;height:44px;padding:0 16px;background:none;color:var(--soft);font-size:15px}
-#again:hover{color:var(--ink)}
+#again{position:absolute;right:0;width:44px;height:44px;padding:11px;background:none;color:var(--soft);transition:rotate .5s var(--spring)}
+#again:hover{color:var(--ink);rotate:-90deg}
+svg{display:block}
 #who{display:flex;gap:4px 18px;max-width:100%;overflow-x:auto;scrollbar-width:none;margin:0;padding:0 4px;list-style:none;min-height:24px;flex:none}
 #who li{white-space:nowrap;color:var(--soft)}#who li.me{color:var(--ink);font-weight:600}#who li.gone{opacity:.5}
 #who b{font-variant-numeric:tabular-nums;margin-left:5px;display:inline-block}
@@ -35,7 +35,7 @@ h1{margin:0;font-size:clamp(36px,7vh,52px);line-height:1.05;font-weight:700;lett
 #board{position:relative;flex:none;width:calc(var(--u)*5);height:calc(var(--u)*4.47);touch-action:none;user-select:none;-webkit-user-select:none}
 #board svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 #line{fill:none;stroke:var(--hot);stroke-width:.3;stroke-linecap:round;stroke-linejoin:round}
-.t{position:absolute;width:calc(var(--u)*.86);height:calc(var(--u)*.86);margin:calc(var(--u)*-.43);border-radius:50%;background:var(--tile);display:grid;place-items:center;font-size:calc(var(--u)*.42);font-weight:600;text-transform:uppercase;transition:background .12s,color .12s,scale .2s var(--spring);animation:deal .5s var(--spring) backwards;animation-delay:calc(var(--i)*32ms)}
+.t{will-change:transform;position:absolute;width:calc(var(--u)*.86);height:calc(var(--u)*.86);margin:calc(var(--u)*-.43);border-radius:50%;background:var(--tile);display:grid;place-items:center;font-size:calc(var(--u)*.42);font-weight:600;text-transform:uppercase;transition:background .12s,color .12s,scale .2s var(--spring);animation:deal .5s var(--spring) backwards;animation-delay:calc(var(--i)*32ms)}
 .t.on{background:var(--hot);color:var(--onhot);scale:1.06}
 .t.fall{animation:fall .7s cubic-bezier(.5,0,.9,.5) forwards;animation-delay:calc(var(--i)*22ms)}
 #found{flex:1;width:100%;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:2px 14px;overflow-y:auto;margin:0;padding:4px 0;list-style:none;font-size:18px;scrollbar-width:none}
@@ -43,15 +43,15 @@ form{display:flex;gap:8px;width:min(100%,360px);background:var(--tile);border-ra
 #name{flex:1;height:48px;padding:0 18px;background:none;font-size:18px;outline:0}
 form:focus-within{outline:3px solid var(--hot);outline-offset:2px}
 #name::placeholder{color:var(--soft);opacity:1}
-#go{height:48px;padding:0 26px;background:var(--hot);color:var(--onhot);font-size:18px;font-weight:600}
-#go:active,#slot.ready:active{scale:.95}
-p{margin:0;text-align:center;color:var(--soft);max-width:34ch}#live{min-height:1.4em;color:var(--ink)}
-#res{flex:1;width:100%;overflow-y:auto;scrollbar-width:none;padding-bottom:16px}
-#res ol{list-style:none;margin:0;padding:0;display:grid;gap:16px}
-#res li{animation:rise .5s var(--spring) backwards;animation-delay:calc(var(--i)*110ms)}
+#go{width:48px;height:48px;padding:12px;background:var(--hot);color:var(--onhot);transition:scale .25s var(--spring)}
+#go:hover{scale:1.08}#go:active,#slot.ready:active{scale:.92}#go:disabled{animation:beat 1s infinite}
+#live{margin:0;min-height:1.4em;font-weight:600;font-variant-numeric:tabular-nums}
+#res{flex:1;display:flex;flex-direction:column;gap:26px;width:100%;overflow-y:auto;scrollbar-width:none;padding-bottom:16px}
+#rows{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+#rows li{animation:rise .5s var(--spring) backwards;animation-delay:calc(var(--i)*110ms)}
 .still li,.still .w i{animation:none!important}
 .bar{position:relative;display:flex;justify-content:space-between;align-items:center;height:48px;padding:0 18px;font-size:20px;font-weight:600;border-radius:99px;overflow:hidden;background:var(--tile)}
-.bar::before{content:"";position:absolute;inset:0;border-radius:99px;background:var(--hot);width:var(--p);animation:grow 1.2s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*110ms + .2s)}
+.bar::before{content:"";position:absolute;inset:0;background:var(--hot);clip-path:inset(0 calc(100% - var(--p)) 0 0 round 99px);animation:grow 1.2s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--i)*110ms + .2s)}
 .still .bar::before{animation:none}
 .bar span,.bar b{position:relative}.bar b{font-size:26px;font-variant-numeric:tabular-nums}
 .bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -59,13 +59,22 @@ p{margin:0;text-align:center;color:var(--soft);max-width:34ch}#live{min-height:1
 .bar b.chip{margin:0 -8px 0 8px;line-height:1.1}
 .w{display:flex;flex-wrap:wrap;gap:1px 12px;padding:7px 18px 0}
 .w i{font-style:normal;animation:pop .35s var(--spring) backwards;animation-delay:calc(var(--j)*45ms + .5s)}
-#miss{margin-top:22px;padding:0 18px;color:var(--soft)}#miss .w{padding:2px 0 0;color:var(--ink)}
+#miss{justify-content:center;padding:0 18px;color:var(--soft)}
+#best{list-style:none;margin:0 auto;padding:0;width:min(100%,300px);display:grid;gap:3px;flex:none}
+#best:empty{display:none}
+#best li{display:flex;align-items:center;gap:10px;animation:rise .5s var(--spring) backwards;animation-delay:calc(var(--i)*60ms)}
+#best span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#best b{font-variant-numeric:tabular-nums}
+#best svg{width:20px;flex:none}#best li:first-child{font-weight:700}#best li:not(:first-child){padding-left:30px}#best .me{color:var(--hot)}
+[data-view=rest] #best{padding-top:22px;border-top:2px solid var(--ink)}
+#off{position:fixed;left:16px;bottom:16px;width:22px;color:var(--soft)}
+main>:not(#board,#top,#say){animation:in .45s cubic-bezier(.2,.8,.2,1) backwards}
 .fly{position:fixed;font-size:28px;font-weight:700;color:var(--hot);pointer-events:none;z-index:2}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @keyframes deal{from{transform:translateY(-30px) scale(0)}}
 @keyframes fall{to{transform:translateY(75vh) rotate(var(--r));opacity:0}}
 @keyframes rise{from{transform:translateY(24px);opacity:0}}
-@keyframes grow{from{width:0}}
+@keyframes grow{from{clip-path:inset(0 100% 0 0 round 99px)}}
+@keyframes in{from{transform:translateY(14px);opacity:0}}
 @keyframes pop{from{transform:scale(0);opacity:0}}
 @keyframes beat{50%{transform:scale(1.14)}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}}
@@ -74,18 +83,20 @@ p{margin:0;text-align:center;color:var(--soft);max-width:34ch}#live{min-height:1
 <body data-view="lobby">
 <div id="tide"></div>
 <main>
-  <h1 id="title">Nineteen</h1>
-  <div class="top" id="top" hidden><span id="clock">3:00</span><button id="again" type="button" hidden>Restart</button></div>
+  <h1 class="sr">Nineteen: link touching letters into words before the colour runs out</h1>
+  <div class="top" id="top" hidden><span id="clock">3:00</span><button id="again" type="button" aria-label="Restart the clock" title="Restart" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 3.5v4.2h4.2"/></svg></button></div>
   <ul id="who" hidden></ul>
   <button id="slot" type="button" aria-label="Enter word" hidden><span id="word"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
   <div id="board" role="group" aria-label="Letters"><svg viewBox="0 0 5 4.464" aria-hidden="true"><polyline id="line"/></svg></div>
   <ul id="found" hidden></ul>
-  <form id="join" autocomplete="off"><input id="name" maxlength="14" placeholder="Your name" aria-label="Your name" enterkeyhint="go" spellcheck="false"><button id="go">Play</button></form>
+  <form id="join" autocomplete="off"><input id="name" maxlength="14" placeholder="name" aria-label="Your name" enterkeyhint="go" autocapitalize="words" spellcheck="false"><button id="go" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M7.5 5v14l11-7z"/></svg></button></form>
   <p id="live" role="status"></p>
-  <p id="how">Link touching letters into words. Same letters for everyone, three minutes.</p>
-  <section id="res" hidden><ol id="rows"></ol><div id="miss"></div></section>
+  <section id="res" hidden><ol id="rows"></ol><div id="miss" class="w"></div></section>
+  <ol id="best" aria-label="Leaderboard, all games"></ol>
+  <svg id="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="Offline, playing alone" hidden><title>Offline, playing alone</title><path d="M4 10a12 12 0 0 1 16 0M8 14.5a6 6 0 0 1 8 0M12 19h.01M4 3l16 18"/></svg>
   <div id="say" class="sr" aria-live="polite"></div>
 </main>
+<script src="sign.js"></script>
 <script>
 {
 /* ---------- the board: 19 cells in a honeycomb ---------- */
@@ -146,137 +157,155 @@ function makeBoard(key) {
   return best;
 }
 
-/* ---------- who is here: a Claude room, or this game's own server ---------- */
-function socketRoom() {
-  let ws, mine = {}, me = "", wait = 500, list = []; const all = new Map(), subs = new Set();
-  const tell = () => { list = [...all].map(([peer, presence]) => ({ peer, presence, sameTab: peer === me })); subs.forEach(f => f({ peers: list, updated: [] })); };
-  const room = {
-    server: true, offset: 0, peers: () => list, onPeers: f => { subs.add(f); f({ peers: list, updated: [] }); },
-    async presence(p) { Object.assign(mine, p); if (me) { all.set(me, { ...mine }); } if (ws.readyState === 1) ws.send(JSON.stringify(mine)); }
+/* ---------- the network: public Nostr relays, no server and no accounts ----------
+   Live play: short-lived signed notes, one key per tab. Leaderboard: one signed record per name and browser. */
+const RELAYS = window.RELAYS ?? ["wss://relay.damus.io", "wss://relay.primal.net", "wss://offchain.pub", "wss://nostr.oxtr.dev", "wss://nos.lol"];
+const TOPIC = window.TOPIC ?? "nineteen-trial", LIVE = 21919, RECORD = 30078;
+function network(now, onRecord) {
+  const tab = Signer(), me = tab.pubkey, all = new Map(), subs = new Set(), links = new Set(), records = new Map();
+  let mine = {}, list = [], timer = 0, sent = 0;
+  const sec = () => Math.floor(now() / 1000);
+  const send = (m, to = links) => { const s = JSON.stringify(m); for (const ws of to) if (ws.readyState === 1) ws.send(s); };
+  const say = (m, to) => send(["EVENT", tab.sign(LIVE, [["t", TOPIC]], JSON.stringify(m), sec())], to);
+  const tell = () => { list = [...all].map(([peer, x]) => ({ peer, presence: x.p, sameTab: peer === me })); subs.forEach(f => f()); };
+  const flush = () => { timer = 0; sent = Date.now(); say({ s: Math.round(now()), p: mine }); };
+  const net = {
+    peers: () => list, onPeers(f) { subs.add(f); f(); }, up: () => links.size > 0, since: 0,
+    presence(p) { Object.assign(mine, p); all.set(me, { p: { ...mine }, seen: Infinity }); if (!timer) timer = setTimeout(flush, Math.max(0, 700 - (Date.now() - sent))); },
+    record(signer, d, body) { const e = signer.sign(RECORD, [["d", d], ["t", TOPIC]], JSON.stringify(body), sec()); keep(e); send(["EVENT", e]); },
+    records, keep: e => keep(e)
   };
-  return new Promise(done => {
-    const open = () => {
-      ws = new WebSocket(location.origin.replace(/^http/, "ws") + "/ws");
-      ws.onmessage = e => {
-        if (e.data === "o") return; const m = JSON.parse(e.data);
-        if (m.hi) { me = m.hi; room.offset = m.now - Date.now(); all.clear(); m.all.forEach(([i, p]) => all.set(i, p)); wait = 500; if (mine.p) ws.send(JSON.stringify(mine)); done(room); }
-        if (m.set) all.set(m.set[0], m.set[1]);
-        if (m.bye) all.delete(m.bye);
-        tell();
-      };
-      ws.onclose = () => { setTimeout(open, wait); wait = Math.min(wait * 2, 8000); };
-    };
-    open(); setInterval(() => ws.readyState === 1 && ws.send("i"), 25000);
-  });
-}
-
-// the same room with no server of its own: free public MQTT relays, all used at once so one can fail
-function relayRoom(urls, topic) {
-  const enc = new TextEncoder(), dec = new TextDecoder(), me = Math.random().toString(36).slice(2, 12), all = new Map(), subs = new Set(), links = new Set();
-  let mine = {}, n = 0, list = [];
-  const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
-  const packet = (type, bytes) => { const len = []; let l = bytes.length; do { len.push(l % 128 | (l > 127 ? 128 : 0)); l >>= 7; } while (l); return new Uint8Array([type, ...len, ...bytes]); };
-  const say = (m, to = links) => { const p = packet(0x30, [...str(topic + me), ...enc.encode(JSON.stringify(m))]); for (const ws of to) if (ws.readyState === 1) ws.send(p); };
-  const tell = (updated = []) => { list = [...all].map(([peer, x]) => ({ peer, presence: x.p, sameTab: peer === me })); subs.forEach(f => f({ peers: list, updated })); };
-  const room = { relay: true, peers: () => list, onPeers: f => { subs.add(f); f({ peers: list }); }, async presence(p) { Object.assign(mine, p); all.set(me, { p: { ...mine }, seen: Infinity }); say({ s: ++n, p: mine }); } };
-  const hear = (from, text) => {
-    let m; try { m = JSON.parse(text); } catch { return; } if (from === me || !m || typeof m !== "object" || text.length > 5000) return;
-    if (m.ask) { if (mine.p) setTimeout(() => room.refresh?.(), Math.random() * 300); return; }
-    if (m.bye) { if (all.delete(from)) tell(); return; }
-    const old = all.get(from); if (!m.p || typeof m.p !== "object" || !(m.s > (old?.s ?? 0)) || (!old && all.size > 300)) return;
-    all.set(from, { p: m.p, s: m.s, seen: Date.now() }); tell([{ peer: from }]);
-  };
-  setInterval(() => { let gone = false; for (const [k, x] of all) if (Date.now() - x.seen > 14000) gone = all.delete(k); if (gone) tell(); }, 2000);
+  function keep(e) { // newest record per key wins; anyone may pass on a signed record but not change it
+    const d = e?.tags?.find?.(t => t[0] === "d")?.[1]; if (e?.kind !== RECORD || typeof d !== "string" || typeof e.pubkey !== "string") return;
+    const k = e.pubkey + d, old = records.get(k); if (old && old.created_at >= e.created_at) return; if (!old && records.size > 2000) return;
+    records.set(k, e); onRecord();
+  }
+  function live(e) {
+    if (e.pubkey === me || e.content.length > 5000) return; let m; try { m = JSON.parse(e.content); } catch { return; } if (!m || typeof m !== "object") return;
+    if (m.ask) { if (mine.p && !timer) timer = setTimeout(flush, Math.random() * 300); return; }
+    if (m.bye) { if (all.delete(e.pubkey)) tell(); return; }
+    const old = all.get(e.pubkey); if (!m.p || typeof m.p !== "object" || !(m.s > (old?.s ?? 0)) || (!old && all.size > 300)) return;
+    all.set(e.pubkey, { p: m.p, s: m.s, seen: Date.now() }); tell();
+  }
+  setInterval(() => { let gone = false; for (const [k, x] of all) if (Date.now() - x.seen > 20000) gone = all.delete(k); if (gone) tell(); }, 2000);
   addEventListener("pagehide", () => say({ bye: 1 }));
-  return new Promise(done => urls.forEach(url => {
+  for (const url of RELAYS) {
     let wait = 1000;
     const open = () => {
-      let buf = new Uint8Array(0), ping; const ws = new WebSocket(url, "mqtt"); ws.binaryType = "arraybuffer";
-      ws.onopen = () => ws.send(packet(0x10, [...str("MQTT"), 4, 2, 0, 60, ...str("nineteen-" + me)]));
-      ws.onmessage = e => {
-        const add = new Uint8Array(e.data), b = new Uint8Array(buf.length + add.length); b.set(buf); b.set(add, buf.length); buf = b;
-        for (;;) {
-          let l = 0, i = 1, more = buf.length > 1; while (more) { if (i >= buf.length || i > 4) return; l += (buf[i] & 127) << 7 * (i - 1); more = buf[i++] > 127; }
-          if (buf.length < 2 || buf.length < i + l) return; const type = buf[0] >> 4, body = buf.slice(i, i + l); buf = buf.slice(i + l);
-          if (type === 2 && body[1] === 0) { ws.send(packet(0x82, [0, 1, ...str(topic + "+"), 0])); ping = setInterval(() => ws.readyState === 1 && ws.send(packet(0xC0, [])), 25000); }
-          if (type === 9) { wait = 1000; links.add(ws); say({ ask: 1 }, [ws]); if (mine.p) room.refresh?.(); done(room); }
-          if (type === 3) { const t = body[0] << 8 | body[1]; hear(dec.decode(body.slice(2, 2 + t)).slice(topic.length), dec.decode(body.slice(2 + t))); }
-        }
+      const has = new Set(); let ws; try { ws = new WebSocket(url); } catch { return; }
+      ws.onopen = () => { send(["REQ", "live", { kinds: [LIVE], "#t": [TOPIC], since: sec() - 15 }], [ws]); send(["REQ", "best", { kinds: [RECORD], "#t": [TOPIC], limit: 500 }], [ws]); };
+      ws.onmessage = m => {
+        let a; try { a = JSON.parse(m.data); } catch { return; }
+        if (a[0] === "EVENT" && a[2]?.kind === LIVE && typeof a[2].content === "string") live(a[2]);
+        else if (a[0] === "EVENT") { has.add(a[2]?.id); keep(a[2]); }
+        else if (a[0] === "EOSE" && a[1] === "live") { wait = 1000; links.add(ws); net.since ||= Date.now(); say({ ask: 1 }, [ws]); if (mine.p && !timer) flush(); tell(); }
+        // hand this relay the records it has lost, so the leaderboard outlives any one relay
+        else if (a[0] === "EOSE") [...records.values()].filter(e => !has.has(e.id)).slice(0, 25).forEach(e => send(["EVENT", e], [ws]));
       };
-      ws.onclose = () => { clearInterval(ping); links.delete(ws); setTimeout(open, wait); wait = Math.min(wait * 2, 30000); };
+      ws.onclose = () => { links.delete(ws); setTimeout(open, wait); wait = Math.min(wait * 2, 60000); };
     };
     open();
-  }));
+  }
+  return net;
 }
-const RELAYS = window.RELAYS ?? (/\.github\.io$/.test(location.hostname) ? ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt", "wss://test.mosquitto.org:8081/mqtt"] : null);
-const enter = () => window.claude?.use ? claude.use("room") : RELAYS ? relayRoom(RELAYS, "nineteen-words-7c1e/v1/") : location.protocol.startsWith("http") ? socketRoom() : Promise.resolve(null);
 
 /* ---------- state ---------- */
 const $ = id => document.getElementById(id), body = document.body;
-const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
-let room = null, roomSince = 0, opened = Date.now(), off = 0, view = "";
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, SPRING = "cubic-bezier(.3,1.5,.5,1)";
+let net = null, opened = Date.now(), off = 0, view = "";
 let id = "", name = "", playing = false, beats = 0, t0 = 0;
 let key = "", phase = "", board = null, mine = [], touched = false, resumed = null;
-let path = [], typed = "", drag = null, tiles = [];
+let path = [], typed = "", drag = null, tail = null, tiles = [];
 const crowd = new Map(); // everyone seen this round: id -> {name, w, here}
 const now = () => Date.now() + off;
-const clean = n => String(n ?? "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 14) || "Someone";
+const clean = n => String(n ?? "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 14) || "?";
 const store = { get(s, k) { try { return JSON.parse(window[s].getItem(k)); } catch { return null; } }, set(s, k, v) { try { window[s].setItem(k, JSON.stringify(v)); } catch {} } };
-const state = () => ({ id, name, playing, t0, key, mine });
-const save = () => store.set("sessionStorage", "nineteen", state());
+const save = () => store.set("sessionStorage", "nineteen", { id, name, playing, t0, key, mine });
+const sum = words => words.reduce((s, w) => s + pts(w), 0);
 
-const here = () => (room?.peers() ?? []).filter(p => p.presence?.p && typeof p.presence.t0 === "number" && p.presence.t0 < now() + 6e4);
+const here = () => (net?.peers() ?? []).filter(p => p.presence?.p && typeof p.presence.t0 === "number" && p.presence.t0 < now() + 6e4);
 const others = () => here().filter(p => !p.sameTab);
 // the longest-playing person holds the clock; everyone else follows it
 const lead = () => here().sort((a, b) => (b.presence.k | 0) - (a.presence.k | 0) || (a.peer < b.peer ? -1 : 1))[0];
-const publish = () => room?.presence({ id, n: name, p: playing, k: beats, t0, at: now(), r: key, w: mine.join(",").slice(0, 3000) }).catch(() => {});
+const publish = () => net?.presence({ id, n: name, p: playing, k: beats, t0, r: key, w: mine.join(",").slice(0, 3000) });
 
-function heard({ updated = [] } = {}) {
-  const boss = lead();
-  if (boss && !boss.sameTab) {
-    if (room.server) off = room.offset;
-    else if (updated.some(p => p.peer === boss.peer)) { const d = boss.presence.at - now(); if (Math.abs(d) > 1200) off += d; }
-    if (boss.presence.t0 !== t0) { t0 = boss.presence.t0; }
-  } else if (boss && room.server) t0 = boss.presence.t0;
-  if (playing) gather();
+// a phone with a wrong clock still lands on the same second: ask the site what time it is
+async function syncClock() {
+  try {
+    const a = Date.now(), r = await fetch("sign.js?" + a, { method: "HEAD", cache: "no-store" }), b = Date.now(), d = Date.parse(r.headers.get("date"));
+    const o = d + 500 - (a + b) / 2; if (d && b - a < 3000) off = Math.abs(o) > 1500 ? o : 0;
+  } catch {}
+}
+function heard() {
+  const boss = lead(); if (boss && !boss.sameTab) t0 = boss.presence.t0;
+  if (playing && board) gather();
   tick();
 }
 function gather() {
   for (const c of crowd.values()) c.here = false;
   for (const { presence: p } of others()) if (p.r === key && typeof p.id === "string" && p.id !== id) crowd.set(p.id, { name: clean(p.n), w: String(p.w ?? ""), here: true });
-  if (phase === "play") drawWho(); else if (!$("res").hidden) drawResults(true);
+  if (phase === "play") drawWho(); else if (view === "rest") drawResults(true);
 }
 function ranking() {
-  const sum = words => words.reduce((s, w) => s + pts(w), 0);
   const rows = [{ id, name, words: mine, me: true, here: true }];
   for (const [i, c] of crowd) { const words = [...new Set(c.w.split(","))].filter(w => board.all.has(w)); if (c.here || words.length) rows.push({ id: i, name: c.name, words, here: c.here }); }
   rows.forEach(r => r.score = sum(r.words));
   return rows.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
 }
 
+/* ---------- leaderboard across games ---------- */
+let own = { secret: "", by: {} }, signer = null;
+function bank() { // add this round to my running total, once
+  const s = sum(mine), k = name.toLowerCase(); if (!s) return; const r = own.by[k] ??= { t: 0, g: 0, last: "" };
+  if (r.last === key) return; r.t += s; r.g++; r.last = key; store.set("localStorage", "nineteen-me", own);
+  net?.record(signer, TOPIC + ":" + k, { n: name, t: r.t, g: r.g });
+}
+function standings() {
+  const by = new Map();
+  for (const e of net?.records.values() ?? []) {
+    let b; try { b = JSON.parse(e.content); } catch { continue; }
+    if (!b || !Number.isInteger(b.t) || !Number.isInteger(b.g) || b.t < 1 || b.g < 1 || b.t > b.g * 600) continue;
+    const n = clean(b.n), k = n.toLowerCase(), r = by.get(k); if (r) r.t += b.t; else by.set(k, { n, t: b.t });
+  }
+  return [...by.values()].sort((a, b) => b.t - a.t || (a.n < b.n ? -1 : 1));
+}
+const CROWN = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l4.6 4L12 4l4.4 7L21 7l-1.8 11.5H4.8z"/></svg>';
+let bestSeen = "", bestTimer = 0;
+function drawBest() {
+  const all = standings(), box = $("best"), rows = all.slice(0, view === "rest" ? 8 : 5), sig = view + JSON.stringify(rows); if (sig === bestSeen) return; bestSeen = sig;
+  box.replaceChildren(...rows.map((r, i) => { const li = make("li", playing && r.n.toLowerCase() === name.toLowerCase() ? "me" : ""); li.style.setProperty("--i", i); if (!i) li.innerHTML = CROWN; li.append(make("span", "", r.n), make("b", "", r.t)); return li; }));
+}
+const recordsChanged = () => { bestTimer ||= setTimeout(() => { bestTimer = 0; drawBest(); store.set("localStorage", "nineteen-records", [...net.records.values()].sort((a, b) => b.created_at - a.created_at).slice(0, 200)); }, 250); };
+
 /* ---------- drawing ---------- */
-const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+function make(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function show(v) {
-  view = v; body.dataset.view = v;
+  if (v === view) return; view = v; body.dataset.view = v;
   const lobby = v === "lobby", play = v === "play";
-  for (const i of ["title", "join", "live", "how"]) $(i).hidden = !lobby;
-  $("top").hidden = lobby; $("who").hidden = $("slot").hidden = $("found").hidden = !play;
-  $("board").hidden = v === "rest"; $("res").hidden = v !== "rest";
+  $("join").hidden = $("live").hidden = !lobby; $("top").hidden = lobby; $("who").hidden = $("slot").hidden = $("found").hidden = !play;
+  $("board").hidden = v === "rest"; $("res").hidden = v !== "rest"; $("best").hidden = play;
+  if (v === "rest") $("res").append($("best")); else $("res").after($("best")); if (!play) drawBest();
+}
+// one long, linear, compositor-only animation instead of many small steps
+let tideKey = "", tideEnd = 0, tideAnim = null;
+function tide(k, from, to, ms) {
+  const end = Date.now() + ms; if (k === tideKey && Math.abs(end - tideEnd) < 700) return; tideKey = k; tideEnd = end; const el = $("tide");
+  el.style.transform = `scaleY(${to})`; tideAnim?.cancel(); tideAnim = ms ? el.animate?.([{ transform: `scaleY(${from})` }, { transform: `scaleY(${to})` }], ms) : null;
 }
 function deal(letters) {
   tiles.forEach(t => t.remove());
   tiles = letters.map((c, i) => { const t = make("div", "t", c); t.style.cssText = `left:${CELL[i][0] * 20}%;top:${CELL[i][1] / 4.464 * 100}%;--i:${i};--r:${(i * 47 % 120) - 60}deg`; $("board").append(t); return t; });
   $("board").setAttribute("aria-label", "Letters: " + letters.join(" ").toUpperCase()); setPath([]);
 }
+const drawLine = () => { const p = path.map(i => CELL[i]); if (tail && p.length) p.push(tail); $("line").setAttribute("points", p.map(c => c[0].toFixed(3) + "," + c[1].toFixed(3)).join(" ")); };
 function setPath(p, text) {
-  path = p; typed = text ?? p.map(i => tiles[i].textContent).join("");
-  tiles.forEach((t, i) => t.classList.toggle("on", p.includes(i)));
-  $("line").setAttribute("points", p.map(i => CELL[i].join()).join(" "));
-  $("word").textContent = typed; $("slot").classList.toggle("ready", p.length > 2 && view === "play");
+  path = p; typed = text ?? p.map(i => tiles[i].textContent).join(""); if (!p.length) tail = null;
+  tiles.forEach((t, i) => t.classList.toggle("on", p.includes(i))); drawLine();
+  $("word").textContent = view === "lobby" ? "" : typed; $("slot").classList.toggle("ready", p.length > 2 && view === "play");
 }
 function flip(box, change) { // things slide to their new places
   const was = new Map([...box.children].map(e => [e.dataset.id, e.getBoundingClientRect().left])); change();
-  if (!calm) for (const e of box.children) { const d = was.get(e.dataset.id) - e.getBoundingClientRect().left; if (d) e.animate?.([{ transform: `translateX(${d}px)` }, { transform: "none" }], { duration: 350, easing: "cubic-bezier(.3,1.3,.5,1)" }); }
+  if (!calm) for (const e of box.children) { const d = was.get(e.dataset.id) - e.getBoundingClientRect().left; if (d) e.animate?.([{ transform: `translateX(${d}px)` }, { transform: "none" }], { duration: 350, easing: SPRING }); }
 }
 function drawWho() {
   const box = $("who"), old = new Map([...box.children].map(e => [e.dataset.id, e]));
@@ -291,26 +320,26 @@ function count(el, to, delay) {
   if (calm) return el.textContent = to; const from = performance.now() + delay; el.textContent = 0;
   const step = t => { const f = Math.min(1, Math.max(0, (t - from) / 1100)); el.textContent = Math.round(to * (1 - (1 - f) ** 3)); if (f < 1 && el.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step);
 }
+const longFirst = (a, b) => b.length - a.length || (a < b ? -1 : 1);
+const words = (list, from) => list.map((x, j) => { const e = make("i", "", x); e.style.setProperty("--j", Math.min(j + from, 40)); return e; });
 let drawn = "";
 function drawResults(again) {
   const rows = ranking(), top = Math.max(1, rows[0].score), print = JSON.stringify(rows.map(r => [r.id, r.name, r.score]));
   if (again && print === drawn) return; drawn = print;
   $("res").classList.toggle("still", !!again);
   $("rows").replaceChildren(...rows.map((r, i) => {
-    const li = make("li"), bar = make("div", "bar"), n = make("span", "chip", r.name), s = make("b", "chip", r.score), w = make("div", "w");
-    li.style.setProperty("--i", i); bar.style.setProperty("--p", r.score / top * 100 + "%"); bar.append(n, s); if (!again) count(s, r.score, i * 110 + 200);
-    [...r.words].sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).forEach((x, j) => { const e = make("i", "", x); e.style.setProperty("--j", Math.min(j, 40)); w.append(e); });
-    li.append(bar, w); return li;
+    const li = make("li"), bar = make("div", "bar"), s = make("b", "chip", r.score), w = make("div", "w");
+    li.style.setProperty("--i", i); bar.style.setProperty("--p", r.score / top * 100 + "%"); bar.append(make("span", "chip", r.name), s); if (!again) count(s, r.score, i * 110 + 200);
+    w.append(...words([...r.words].sort(longFirst), 0)); li.append(bar, w); return li;
   }));
-  const got = new Set(rows.flatMap(r => r.words)), left = [...board.all].filter(([w, c]) => c && !got.has(w)).map(([w]) => w).sort((a, b) => b.length - a.length || (a < b ? -1 : 1)).slice(0, 6);
-  const w = make("div", "w"); left.forEach((x, j) => { const e = make("i", "", x); e.style.setProperty("--j", j + 12); w.append(e); });
-  $("miss").replaceChildren(...(left.length ? ["Nobody found", w] : []));
+  const got = new Set(rows.flatMap(r => r.words)); // a few everyday words that nobody saw, faded
+  $("miss").replaceChildren(...words([...board.all].filter(([w, c]) => c && !got.has(w)).map(([w]) => w).sort(longFirst).slice(0, 6), 12));
 }
-function addFound(w, first) { const li = make("li", "", w); li.dataset.w = w; $("found").prepend(li); if (!first && !calm) li.animate?.([{ transform: "scale(0)" }, { transform: "none" }], { duration: 300, easing: "cubic-bezier(.3,1.6,.5,1)" }); }
+function addFound(w, first) { const li = make("li", "", w); li.dataset.w = w; $("found").prepend(li); if (!first && !calm) li.animate?.([{ transform: "scale(0)" }, { transform: "none" }], { duration: 300, easing: SPRING }); }
 
 /* ---------- playing ---------- */
 function submit(end) {
-  const w = typed, p = path; if (!w) return;
+  const w = typed, p = path; if (!w) return; tail = null;
   if (board.all.has(w) && p.length === w.length && !mine.includes(w)) {
     mine.push(w); addFound(w); save(); publish(); drawWho(); $("say").textContent = `${w}, plus ${pts(w)}`;
     if (!calm) {
@@ -322,7 +351,7 @@ function submit(end) {
     }
     setPath([]);
   } else if (!end) {
-    const old = mine.includes(w) && [...$("found").children].find(e => e.dataset.w === w);
+    drawLine(); const old = mine.includes(w) && [...$("found").children].find(e => e.dataset.w === w);
     if (!calm) { old?.animate?.([{ transform: "scale(1.5)" }, { transform: "none" }], 400); $("slot").animate?.([0, -9, 8, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 320); }
     $("say").textContent = old ? "Already found" : "Not a word here"; const was = typed; setTimeout(() => typed === was && !drag && setPath([]), calm ? 0 : 260);
   }
@@ -335,45 +364,49 @@ addEventListener("keydown", e => {
   e.preventDefault(); touched = true; if (next.length > 19) return;
   setPath((next && trace(board.letters, next)) || [], next);
 });
-const cellAt = e => { const b = $("board").getBoundingClientRect(), x = (e.clientX - b.left) / b.width * 5, y = (e.clientY - b.top) / b.height * 4.464; return CELL.findIndex(c => Math.hypot(c[0] - x, c[1] - y) < .41); };
+let box = null;
+const spot = e => [(e.clientX - box.left) / box.width * 5, (e.clientY - box.top) / box.height * 4.464];
+const cellAt = ([x, y]) => CELL.findIndex(c => Math.hypot(c[0] - x, c[1] - y) < .42);
 $("board").addEventListener("pointerdown", e => {
-  if (view !== "play") return; e.preventDefault(); const c = cellAt(e); if (c < 0) return; touched = true;
+  if (view !== "play") return; e.preventDefault(); box = $("board").getBoundingClientRect(); const c = cellAt(spot(e)); if (c < 0) return; touched = true;
   try { $("board").setPointerCapture(e.pointerId); } catch {}
-  const last = path.at(-1);
+  const last = path.at(-1); tail = null;
   if (path.length && c === last) { drag = null; return path.length > 2 ? submit() : setPath(path.slice(0, -1)); }
   drag = { pid: e.pointerId, moved: false };
   setPath(path.length && NEAR[last].includes(c) && !path.includes(c) ? [...path, c] : [c]);
 });
 $("board").addEventListener("pointermove", e => {
   if (!drag || drag.pid !== e.pointerId || view !== "play") return;
-  for (const m of e.getCoalescedEvents?.() ?? [e]) {
-    const c = cellAt(m), last = path.at(-1); if (c < 0 || c === last) continue;
+  const pack = e.getCoalescedEvents?.() ?? [];
+  for (const m of pack.length ? pack : [e]) {
+    const c = cellAt(spot(m)), last = path.at(-1); if (c < 0 || c === last) continue;
     if (c === path.at(-2)) setPath(path.slice(0, -1)); else if (NEAR[last]?.includes(c) && !path.includes(c)) setPath([...path, c]); else continue;
-    if (!drag.moved) { drag.moved = true; }
+    drag.moved = true;
   }
+  // the thread's loose end follows the finger, on a short leash
+  const [x, y] = spot(e), c = CELL[path.at(-1)]; if (!c) return; const dx = x - c[0], dy = y - c[1], d = Math.hypot(dx, dy) || 1, f = Math.min(1, .85 / d); tail = [c[0] + dx * f, c[1] + dy * f]; drawLine();
 });
-$("board").addEventListener("pointerup", e => { if (!drag || drag.pid !== e.pointerId) return; const d = drag; drag = null; if (d.moved) path.length > 2 ? submit() : setPath([]); });
+$("board").addEventListener("pointerup", e => { if (!drag || drag.pid !== e.pointerId) return; const d = drag; drag = null; tail = null; drawLine(); if (d.moved) path.length > 2 ? submit() : setPath([]); });
 $("board").addEventListener("pointercancel", () => { drag = null; setPath([]); });
 $("slot").onclick = () => { touched = true; submit(); };
 
-/* ---------- the clock ---------- */
+/* ---------- the clock: 3:00 to play, then 20 seconds of scores, over and over ---------- */
 function tick() {
-  const e = Math.max(0, now() - t0), left = CYCLE - e % CYCLE, inPlay = left > REST, secs = Math.ceil((inPlay ? left - REST : left) / 1000);
-  const text = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
+  const e = Math.max(0, now() - t0), left = CYCLE - e % CYCLE, inPlay = left > REST, ms = inPlay ? left - REST : left, secs = Math.ceil(ms / 1000);
+  const text = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`, k = `${t0}:${Math.floor(e / CYCLE)}`;
+  $("off").hidden = !net || net.up() || Date.now() - opened < 8000;
   if (!playing) {
-    const o = others(); if (view !== "lobby") show("lobby");
-    const names = o.slice(0, 3).map(p => clean(p.presence.n)).join(", ") + (o.length > 3 ? ` and ${o.length - 3} more` : "");
-    const line = o.length ? (inPlay ? `${names}: ${text} left` : `${names}: next round in ${secs}`) : room === false || (!room && Date.now() - opened > 9000) ? "Playing solo for now" : "";
+    const o = others(); if (view !== "lobby") lobby();
+    const line = o.length ? `${text}  ${o.slice(0, 3).map(p => clean(p.presence.n)).join(", ")}${o.length > 3 ? ` +${o.length - 3}` : ""}` : "";
     if ($("live").textContent !== line) $("live").textContent = line;
-    $("tide").style.transform = `scaleY(${o.length && inPlay ? (left - REST) / PLAY : 1})`; return;
+    return o.length ? tide(k + inPlay, inPlay ? ms / PLAY : 1 - ms / REST, inPlay ? 0 : 1, ms) : tide("idle", 1, 1, 0);
   }
-  const k = `${t0}:${Math.floor(e / CYCLE)}`;
   if (k !== key || !board) startRound(k, inPlay);
   if (!playing) return;
   if (inPlay && phase !== "play") { phase = "play"; show("play"); }
   if (!inPlay && phase !== "rest") endRound();
-  $("clock").textContent = inPlay ? text : `Next in ${secs}`; $("clock").classList.toggle("low", inPlay && secs <= 10);
-  $("tide").style.transform = `scaleY(${inPlay ? (left - REST) / PLAY : 1 - left / REST})`;
+  if ($("clock").textContent !== text) $("clock").textContent = text; $("clock").classList.toggle("low", inPlay && secs <= 10);
+  tide(k + inPlay, inPlay ? ms / PLAY : 1 - ms / REST, inPlay ? 0 : 1, ms);
   $("again").hidden = others().length > 0;
 }
 let faded = 0;
@@ -381,55 +414,52 @@ function startRound(k, inPlay) {
   if (key && board && !touched && phase === "rest") { playing = false; key = ""; board = null; phase = ""; crowd.clear(); mine = []; save(); publish(); lobby(); return; } // nobody at the keys
   clearTimeout(faded); key = k; board = makeBoard(k); crowd.clear(); touched = false; phase = "";
   mine = resumed?.key === k ? resumed.mine.filter(w => board.all.has(w)) : []; if (mine.length) touched = true; resumed = null;
-  $("found").replaceChildren(); $("who").replaceChildren(); mine.forEach(w => addFound(w, true)); show(inPlay ? "play" : "rest"); if (inPlay) deal(board.letters);
-  save(); publish(); gather(); if (inPlay) phase = "play"; if (inPlay) drawWho();
+  $("found").replaceChildren(); $("who").replaceChildren(); mine.forEach(w => addFound(w, true)); show(inPlay ? "play" : "rest"); if (inPlay) { deal(board.letters); phase = "play"; }
+  save(); publish(); gather(); if (inPlay) drawWho();
 }
 function endRound() {
-  const wasPlaying = phase === "play"; if (wasPlaying) submit(true); phase = "rest"; drag = null; setPath([]);
+  const wasPlaying = phase === "play"; if (wasPlaying) { submit(true); bank(); } phase = "rest"; drag = null; setPath([]);
   $("found").hidden = $("slot").hidden = $("who").hidden = true;
   if (!wasPlaying) { show("rest"); return drawResults(); }
   view = "ending"; tiles.forEach(t => t.classList.add("fall")); faded = setTimeout(() => { if (phase === "rest") { show("rest"); $("res").scrollTop = 0; drawResults(); } }, calm ? 0 : 1000);
 }
-function restart() { t0 = Math.round(now()); board = null; key = ""; phase = ""; $("again").blur(); tick(); }
-$("again").onclick = () => { if (!others().length) restart(); };
+$("again").onclick = () => { if (others().length) return; t0 = Math.round(now()); board = null; key = ""; phase = ""; $("again").blur(); tick(); };
 
-/* ---------- lobby: the board plays itself ---------- */
-const DEMO = /*DEMO*/{"letters":"inkleeshrsdwtprolay","paths":[[11,15,14,10,6],[12,7,8,4,5],[13,16,17,18],[3,0,1,2]]}/*END*/;
+/* ---------- lobby: the board plays itself, which is all the rules there are ---------- */
+const DEMO = {"letters":"inkleeshrsdwtprolay","paths":[[11,15,14,10,6],[12,7,8,4,5],[13,16,17,18],[3,0,1,2]]};
 let demo = 0;
 function lobby() {
-  show("lobby"); deal([...DEMO.letters]); clearInterval(demo); let w = 0, i = 0;
-  demo = setInterval(() => { if (view !== "lobby") return clearInterval(demo); const p = DEMO.paths[w]; i++; if (i <= p.length) setPath(p.slice(0, i)); else if (i > p.length + 4) { setPath([]); w = (w + 1) % DEMO.paths.length; i = -2; } }, 230);
+  show("lobby"); deal([...DEMO.letters]); clearInterval(demo); let w = 0, i = -4;
+  demo = setInterval(() => { if (view !== "lobby") return clearInterval(demo); const p = DEMO.paths[w]; i++; if (i > 0 && i <= p.length) setPath(p.slice(0, i)); else if (i > p.length + 4) { setPath([]); w = (w + 1) % DEMO.paths.length; i = -2; } }, 230);
 }
-let loading;
+let loading; const ready = Promise.race([syncClock(), new Promise(r => setTimeout(r, 2500))]);
 const getWords = () => loading ??= fetch("words.json").then(r => { if (!r.ok) throw 0; return r.json(); }).then(useWords).catch(() => { loading = null; throw 0; });
 async function join(fresh) {
-  $("go").disabled = true;
+  if (playing || $("go").disabled) return; $("go").disabled = true;
   try {
-    await getWords();
-    // give the room a moment to say who is already playing
-    const from = Date.now(); while (Date.now() - from < 4000 && (room === null || (room && Date.now() - roomSince < 1500 && !others().length))) await new Promise(r => setTimeout(r, 100));
-    if (room?.server) off = room.offset;
+    await Promise.all([getWords(), ready]);
+    // give the network a moment to say who is already playing
+    const from = Date.now(); while (Date.now() - from < 4000 && !others().length && !(net?.since && Date.now() - net.since > 900)) await new Promise(r => setTimeout(r, 80));
     const boss = others().length ? lead() : null; if (boss) t0 = boss.presence.t0; else if (fresh) t0 = Math.round(now());
     playing = true; beats = 0; key = ""; board = null; phase = ""; document.activeElement?.blur(); tick();
-  } catch { $("live").textContent = "That didn’t load. Try again."; }
+  } catch { $("say").textContent = "Could not load. Try again."; $("join").animate?.([0, -9, 8, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 320); }
   $("go").disabled = false;
 }
-$("join").onsubmit = e => { e.preventDefault(); name = $("name").value.trim(); if (!name) return $("name").focus(); name = clean(name); store.set("localStorage", "nineteen-name", name); join(true); };
+$("join").onsubmit = e => { e.preventDefault(); if (!$("name").value.trim()) return $("name").focus(); name = clean($("name").value); store.set("localStorage", "nineteen-name", name); join(true); };
 
-function start(kept) {
-  const s = kept?.id ? kept : store.get("sessionStorage", "nineteen") ?? {};
+async function start() {
+  const s = store.get("sessionStorage", "nineteen") ?? {}, me = store.get("localStorage", "nineteen-me");
   id = typeof s.id === "string" ? s.id : Math.random().toString(36).slice(2, 12); name = s.name || store.get("localStorage", "nineteen-name") || ""; $("name").value = name;
-  lobby(); getWords().catch(() => {});
-  if (matchMedia("(pointer:fine)").matches) $("name").focus();
-  if (s.playing && name && Array.isArray(s.mine) && Date.now() - s.t0 < 864e5) { t0 = s.t0; resumed = s; if (String(s.key) === `${t0}:${Math.floor((Date.now() - t0) / CYCLE)}`) join(false); else { t0 = 0; resumed = null; } }
-  enter().catch(() => null).then(r => {
-    room = r || false; if (!r) return tick(); roomSince = Date.now(); if (r.server) off = r.offset; if (r.relay) r.refresh = publish; r.onPeers(heard, () => { room = false; tick(); }); if (playing) publish();
-  });
-  setInterval(tick, 200);
-  setInterval(() => { if (playing && room && !room.server) { beats++; publish(); } }, 4000);
+  lobby(); getWords().catch(() => {}); if (matchMedia("(pointer:fine)").matches) $("name").focus();
+  await ready;
+  signer = Signer(me?.secret); own = { secret: signer.secret, by: me?.by && typeof me.by === "object" ? me.by : {} }; store.set("localStorage", "nineteen-me", own);
+  net = network(now, recordsChanged); for (const e of store.get("localStorage", "nineteen-records") ?? []) net.keep(e);
+  if (s.playing && name && Array.isArray(s.mine) && s.key === `${s.t0}:${Math.floor((now() - s.t0) / CYCLE)}`) { t0 = s.t0; resumed = s; join(false); }
+  net.onPeers(heard); setInterval(tick, 200);
+  setInterval(() => { if (playing) { beats++; publish(); } }, 6000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncClock().then(() => { if (playing) publish(); tick(); }); });
 }
-window.claude?.hot?.snapshot?.(state);
-window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+start();
 }
 </script>
 </body>
