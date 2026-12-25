@@ -100,7 +100,7 @@ main>:not(#board,#top,#say){animation:in .45s cubic-bezier(.2,.8,.2,1) backwards
 <script>
 {
 /* ---------- the board: 19 cells in a honeycomb ---------- */
-const PLAY = 180000, REST = 20000, CYCLE = PLAY + REST;
+const PLAY = 180000, REST = 20000, CYCLE = PLAY + REST, MORE = 20000;
 const CELL = [];
 for (let r = -2; r <= 2; r++) { const n = 5 - Math.abs(r); for (let c = 0; c < n; c++) CELL.push([c + .5 + Math.abs(r) / 2, .5 + (r + 2) * .866]); }
 const NEAR = CELL.map(a => CELL.flatMap((b, j) => { const d = Math.hypot(a[0] - b[0], a[1] - b[1]); return d > .5 && d < 1.1 ? [j] : []; }));
@@ -213,24 +213,49 @@ function network(now, onRecord) {
 const $ = id => document.getElementById(id), body = document.body;
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, SPRING = "cubic-bezier(.3,1.5,.5,1)";
 let net = null, opened = Date.now(), off = 0, view = "";
-let id = "", name = "", playing = false, beats = 0, t0 = 0;
+let id = "", name = "", playing = false, beats = 0;
 let key = "", phase = "", board = null, mine = [], touched = false;
 let path = [], typed = "", stale = null, drag = null, tail = null, tiles = [];
 const crowd = new Map(); // everyone seen this round: id -> {name, w, here}
 const now = () => Date.now() + off;
 const clean = n => String(n ?? "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 14) || "?";
 const store = { get(s, k) { try { return JSON.parse(window[s].getItem(k)); } catch { return null; } }, set(s, k, v) { try { window[s].setItem(k, JSON.stringify(v)); } catch {} } };
-const save = () => { const s = { name, playing, t0, key, mine }; store.set("sessionStorage", "nineteen", s); if (playing) store.set("localStorage", "nineteen-round", s); };
+const save = () => { const s = { name, playing, clock, recent, key, mine }; store.set("sessionStorage", "nineteen", s); if (playing) store.set("localStorage", "nineteen-round", s); };
 const sum = words => words.reduce((s, w) => s + pts(w), 0);
 
 const here = () => (net?.peers() ?? []).filter(p => p.presence?.p && typeof p.presence.t0 === "number" && p.presence.t0 < now() + 6e4);
 const others = () => here().filter(p => !p.sameTab);
 // the longest-playing person holds the clock; everyone else follows it
-const lead = () => here().sort((a, b) => (b.presence.k | 0) - (a.presence.k | 0) || (a.peer < b.peer ? -1 : 1))[0];
+const age = p => p.sameTab ? beats : p.presence.k | 0, elders = () => here().sort((a, b) => age(b) - age(a) || (a.peer < b.peer ? -1 : 1));
+/* The clock is four numbers, so every device works out the same round, wait and board from them:
+   e: when this run of rounds began, b: where rounds are counted from, n: the last round whose wait is settled, x: how much longer than 20 seconds that wait is.
+   The holder settles the wait 10 seconds before a round ends, so it has reached everyone before the scores show. */
+let clock = { e: 0, b: 0, n: -1, x: 0 }, recent = [];
+const begin = t => ({ e: t, b: t, n: -1, x: 0 });
+function where(T = now(), { b, n, x } = clock) {
+  const later = T >= b + (n + 1) * CYCLE + x, t0 = later ? b + x : b, at = Math.max(0, Math.floor((T - t0) / CYCLE)), round = later ? at : Math.min(at, Math.max(n, 0));
+  const e = Math.max(0, T - t0 - round * CYCLE), inPlay = e < PLAY, rest = REST + (round === n ? x : 0);
+  return { t0, round, key: `${t0}:${round}`, inPlay, rest, ms: (inPlay ? PLAY : PLAY + rest) - e };
+}
+const int = Number.isSafeInteger;
+function told({ presence: p, sameTab }) { // pages from before the longer waits send only t0
+  if (sameTab) return clock; const [e, b, n, x] = Array.isArray(p.q) ? p.q : [];
+  return int(e) && int(b) && int(n) && int(x) && n >= -1 && x >= 0 && x <= MORE && b < now() + 6e4 && n <= (now() + 1e4 - b) / CYCLE ? { e, b, n, x } : begin(p.t0);
+}
+function follow() {
+  const all = elders().map(told); if (!all.length) return;
+  const was = clock; clock = all.filter(c => c.e === all[0].e).reduce((a, c) => c.n > a.n ? c : a); if (playing && (clock.b !== was.b || clock.n !== was.n || clock.x !== was.x)) save(); // a page that slept through a round doesn't drag everyone back
+}
+const lately = list => { recent = [...new Set([...recent, ...list])].filter(t => int(t) && t > now() - 18e5 && t < now() + 5e3).sort((a, b) => a - b).slice(-12); };
+function settle({ round, t0, inPlay, ms }) { // more people and more games in the last half hour, longer wait
+  if (clock.n >= round || (inPlay ? ms > 10000 : ms < REST - 5000)) return; const boss = elders()[0]; if (boss && !boss.sameTab && others().length) return;
+  lately([]); const people = new Set([id, ...here().map(p => p.presence.id)]).size, old = others().some(p => !Array.isArray(p.presence.q));
+  clock = { e: clock.e, b: t0, n: round, x: old ? 0 : 1000 * Math.min(MORE / 1000, Math.min(14, 2 * (people - 1)) + Math.min(6, recent.length)) }; save(); publish();
+}
 // anyone may restart unless someone else has points this round and touched the game in the last minute
 const AWAY = 60000; let acted = Date.now(); for (const e of ["keydown", "pointerdown"]) addEventListener(e, () => { if (playing && Date.now() - acted > AWAY) setTimeout(publish); acted = Date.now(); }, true);
 const free = () => !board || !others().some(({ presence: p }) => p.r === key && p.id !== id && !p.i && String(p.w ?? "").split(",").some(w => board.all.has(w)));
-const publish = () => net?.presence({ id, n: name, p: playing, k: beats, i: Date.now() - acted > AWAY, t0, r: key, w: mine.join(",").slice(0, 3000), x: [...crowd].filter(([, c]) => !c.here && c.w).slice(0, 12).map(([i, c]) => [i, c.name, c.w.slice(0, 600)]) });
+const publish = () => net?.presence({ id, n: name, p: playing, k: beats, i: Date.now() - acted > AWAY, t0: where().t0, q: [clock.e, clock.b, clock.n, clock.x], h: recent, r: key, w: mine.join(",").slice(0, 3000), x: [...crowd].filter(([, c]) => !c.here && c.w).slice(0, 12).map(([i, c]) => [i, c.name, c.w.slice(0, 600)]) });
 
 // a phone with a wrong clock still lands on the same second: ask the site what time it is
 async function syncClock() {
@@ -240,7 +265,7 @@ async function syncClock() {
   } catch {}
 }
 function heard() {
-  const boss = lead(); if (boss && !boss.sameTab) t0 = boss.presence.t0;
+  follow(); for (const { presence: p } of others()) if (Array.isArray(p.h)) lately(p.h.slice(0, 12));
   if (playing && board) gather();
   tick();
 }
@@ -408,41 +433,44 @@ $("board").addEventListener("pointerup", e => { if (!drag || drag.pid !== e.poin
 $("board").addEventListener("pointercancel", () => { drag = null; setPath([]); });
 $("slot").onclick = () => { touched = true; submit(); };
 
-/* ---------- the clock: 3:00 to play, then 20 seconds of scores, over and over ---------- */
+/* ---------- the clock: 3:00 to play, then 20 to 40 seconds of scores, over and over ---------- */
+let ticked = Date.now(), hold = 0;
 function tick() {
-  const e = Math.max(0, now() - t0), left = CYCLE - e % CYCLE, inPlay = left > REST, ms = inPlay ? left - REST : left, secs = Math.ceil(ms / 1000);
-  const text = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`, k = `${t0}:${Math.floor(e / CYCLE)}`;
+  const t = Date.now(); if (t - ticked > 5000) { beats = 0; hold = t + 8000; } ticked = t; // back from sleep: listen before leading
+  if (playing && t > hold) settle(where());
+  const { key: k, inPlay, ms, rest } = where(), secs = Math.ceil(ms / 1000);
+  const text = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`;
   $("off").hidden = !net || net.up() || Date.now() - opened < 8000;
   if (!playing) {
     const o = others(); if (view !== "lobby") lobby();
     const line = o.length ? `${text}  ${o.slice(0, 3).map(p => clean(p.presence.n)).join(", ")}${o.length > 3 ? ` +${o.length - 3}` : ""}` : "";
     if ($("live").textContent !== line) $("live").textContent = line;
-    return o.length ? tide(k + inPlay, inPlay ? ms / PLAY : 1 - ms / REST, inPlay ? 0 : 1, ms) : tide("idle", 1, 1, 0);
+    return o.length ? tide(k + inPlay, inPlay ? ms / PLAY : 1 - ms / rest, inPlay ? 0 : 1, ms) : tide("idle", 1, 1, 0);
   }
   if (k !== key || !board) startRound(k, inPlay);
   if (!playing) return;
   if (inPlay && phase !== "play") { phase = "play"; show("play"); }
   if (!inPlay && phase !== "rest") endRound();
   if ($("clock").textContent !== text) $("clock").textContent = text; $("clock").classList.toggle("low", inPlay && secs <= 10);
-  tide(k + inPlay, inPlay ? ms / PLAY : 1 - ms / REST, inPlay ? 0 : 1, ms);
+  tide(k + inPlay, inPlay ? ms / PLAY : 1 - ms / rest, inPlay ? 0 : 1, ms);
   $("again").hidden = !free();
 }
 let faded = 0;
 function startRound(k, inPlay) {
   if (key && board && !touched && phase === "rest") { playing = false; key = ""; board = null; phase = ""; crowd.clear(); mine = []; save(); publish(); lobby(); return; } // nobody at the keys
-  clearTimeout(faded); key = k; board = makeBoard(k); crowd.clear(); touched = false; phase = "";
+  clearTimeout(faded); key = k; board = makeBoard(k); crowd.clear(); touched = !inPlay; phase = ""; // joining while the scores show counts as being here
   const s = store.get("localStorage", "nineteen-round"), same = s?.key === k && s.name?.toLowerCase() === name.toLowerCase() && Array.isArray(s.mine);
   mine = same ? s.mine.filter(w => board.all.has(w)) : []; if (mine.length) touched = true;
   $("found").replaceChildren(); $("who").replaceChildren(); mine.forEach(w => addFound(w, true)); show(inPlay ? "play" : "rest"); if (inPlay) { deal(board.letters); phase = "play"; }
   save(); publish(); gather(); if (inPlay) drawWho();
 }
 function endRound() {
-  const wasPlaying = phase === "play"; if (wasPlaying) { submit(true); bank(true); } phase = "rest"; drag = null; setPath([]);
+  const wasPlaying = phase === "play"; if (wasPlaying) { submit(true); bank(true); const [a, n] = key.split(":").map(Number); if (ranking().some(r => r.score)) lately([a + n * CYCLE]); } phase = "rest"; drag = null; setPath([]);
   $("found").hidden = $("slot").hidden = $("who").hidden = true;
   if (!wasPlaying) { show("rest"); return drawResults(); }
   view = "ending"; tiles.forEach(t => t.classList.add("fall")); faded = setTimeout(() => { if (phase === "rest") { show("rest"); $("res").scrollTop = 0; drawResults(); } }, calm ? 0 : 1000);
 }
-$("again").onclick = () => { if (!free()) return; if (others().length) beats = 10 + Math.max(beats, ...here().map(p => p.presence.k | 0)); /* now I hold the clock, so everyone follows */ t0 = Math.round(now()); board = null; key = ""; phase = ""; $("again").blur(); tick(); };
+$("again").onclick = () => { if (!free()) return; if (others().length) beats = 10 + Math.max(beats, ...here().map(p => p.presence.k | 0)); /* now I hold the clock, so everyone follows */ clock = begin(Math.round(now())); board = null; key = ""; phase = ""; $("again").blur(); tick(); };
 
 /* ---------- lobby: the board plays itself, which is all the rules there are ---------- */
 const DEMO = {"letters":"inkleeshrsdwtprolay","paths":[[11,15,14,10,6],[12,7,8,4,5],[13,16,17,18],[3,0,1,2]]};
@@ -459,7 +487,7 @@ async function join(fresh) {
     await Promise.all([getWords(), started]);
     // give the network a moment to say who is already playing
     const from = Date.now(); while (Date.now() - from < 4000 && !others().length && !(net?.since && Date.now() - net.since > 900)) await new Promise(r => setTimeout(r, 80));
-    const boss = others().length ? lead() : null; if (boss) t0 = boss.presence.t0; else if (fresh) t0 = Math.round(now());
+    if (others().length) follow(); else if (fresh) clock = begin(Math.round(now()));
     id = signer.pubkey.slice(0, 16) + name.toLowerCase(); playing = true; beats = 0; key = ""; board = null; phase = ""; document.activeElement?.blur(); tick();
   } catch { $("say").textContent = "Could not load. Try again."; $("join").animate?.([0, -9, 8, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 320); }
   $("go").disabled = false;
@@ -473,7 +501,8 @@ async function start() {
   await ready;
   signer = Signer(me?.secret); own = { secret: signer.secret, by: me?.by && typeof me.by === "object" ? me.by : {} }; store.set("localStorage", "nineteen-me", own);
   net = network(now, recordsChanged); for (const e of store.get("localStorage", "nineteen-records") ?? []) net.keep(e);
-  if (s.playing && name && Array.isArray(s.mine) && s.key === `${s.t0}:${Math.floor((now() - s.t0) / CYCLE)}`) { t0 = s.t0; join(false); }
+  if (Array.isArray(s.recent)) lately(s.recent);
+  const was = s.clock && int(s.clock.b) ? s.clock : int(s.t0) ? begin(s.t0) : null; if (was && s.playing && name && Array.isArray(s.mine) && s.key === where(now(), was).key) { clock = was; join(false); }
   net.onPeers(heard); setInterval(tick, 200); addEventListener("pagehide", bankNow);
   setInterval(() => { if (playing) { beats++; publish(); } }, 6000);
   document.addEventListener("visibilitychange", () => { if (document.hidden) return bankNow(); net.wake(); syncClock().then(() => { if (playing) publish(); tick(); }); });
