@@ -372,14 +372,18 @@ $("board").addEventListener("pointerdown", e => {
   try { $("board").setPointerCapture(e.pointerId); } catch {}
   const last = path.at(-1); tail = null;
   if (path.length && c === last) { drag = null; return path.length > 2 ? submit() : setPath(path.slice(0, -1)); }
-  drag = { pid: e.pointerId, moved: false };
+  drag = { pid: e.pointerId, moved: false, at: spot(e) };
   setPath(path.length && NEAR[last].includes(c) && !path.includes(c) ? [...path, c] : [c]);
 });
 $("board").addEventListener("pointermove", e => {
   if (!drag || drag.pid !== e.pointerId || view !== "play") return;
-  const pack = e.getCoalescedEvents?.() ?? [];
-  for (const m of pack.length ? pack : [e]) {
-    const c = cellAt(spot(m)), last = path.at(-1); if (c < 0 || c === last) continue;
+  const pack = e.getCoalescedEvents?.() ?? [], pts = [];
+  for (const m of pack.length ? pack : [e]) { // walk every step of a fast swipe, so no letter is skipped
+    const to = spot(m), from = drag.at ?? to, n = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) / .15) || 1;
+    for (let i = 1; i <= n; i++) pts.push([from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n]); drag.at = to;
+  }
+  for (const m of pts) {
+    const c = cellAt(m), last = path.at(-1); if (c < 0 || c === last) continue;
     if (c === path.at(-2)) setPath(path.slice(0, -1)); else if (NEAR[last]?.includes(c) && !path.includes(c)) setPath([...path, c]); else continue;
     drag.moved = true;
   }
@@ -453,7 +457,7 @@ async function start() {
   lobby(); getWords().catch(() => {}); if (matchMedia("(pointer:fine)").matches) $("name").focus();
   await ready;
   signer = Signer(me?.secret); own = { secret: signer.secret, by: me?.by && typeof me.by === "object" ? me.by : {} }; store.set("localStorage", "nineteen-me", own);
-  net = network(now, recordsChanged); for (const e of store.get("localStorage", "nineteen-records") ?? []) net.keep(e);
+  net = network(now, recordsChanged); 
   if (s.playing && name && Array.isArray(s.mine) && s.key === `${s.t0}:${Math.floor((now() - s.t0) / CYCLE)}`) { t0 = s.t0; resumed = s; join(false); }
   net.onPeers(heard); setInterval(tick, 200);
   setInterval(() => { if (playing) { beats++; publish(); } }, 6000);
