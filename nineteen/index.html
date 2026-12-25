@@ -227,7 +227,10 @@ const here = () => (net?.peers() ?? []).filter(p => p.presence?.p && typeof p.pr
 const others = () => here().filter(p => !p.sameTab);
 // the longest-playing person holds the clock; everyone else follows it
 const lead = () => here().sort((a, b) => (b.presence.k | 0) - (a.presence.k | 0) || (a.peer < b.peer ? -1 : 1))[0];
-const publish = () => net?.presence({ id, n: name, p: playing, k: beats, t0, r: key, w: mine.join(",").slice(0, 3000), x: [...crowd].filter(([, c]) => !c.here && c.w).slice(0, 12).map(([i, c]) => [i, c.name, c.w.slice(0, 600)]) });
+// anyone may restart unless someone else has points this round and touched the game in the last minute
+const AWAY = 60000; let acted = Date.now(); for (const e of ["keydown", "pointerdown"]) addEventListener(e, () => { if (playing && Date.now() - acted > AWAY) setTimeout(publish); acted = Date.now(); }, true);
+const free = () => !board || !others().some(({ presence: p }) => p.r === key && p.id !== id && !p.i && String(p.w ?? "").split(",").some(w => board.all.has(w)));
+const publish = () => net?.presence({ id, n: name, p: playing, k: beats, i: Date.now() - acted > AWAY, t0, r: key, w: mine.join(",").slice(0, 3000), x: [...crowd].filter(([, c]) => !c.here && c.w).slice(0, 12).map(([i, c]) => [i, c.name, c.w.slice(0, 600)]) });
 
 // a phone with a wrong clock still lands on the same second: ask the site what time it is
 async function syncClock() {
@@ -422,7 +425,7 @@ function tick() {
   if (!inPlay && phase !== "rest") endRound();
   if ($("clock").textContent !== text) $("clock").textContent = text; $("clock").classList.toggle("low", inPlay && secs <= 10);
   tide(k + inPlay, inPlay ? ms / PLAY : 1 - ms / REST, inPlay ? 0 : 1, ms);
-  $("again").hidden = others().length > 0;
+  $("again").hidden = !free();
 }
 let faded = 0;
 function startRound(k, inPlay) {
@@ -439,7 +442,7 @@ function endRound() {
   if (!wasPlaying) { show("rest"); return drawResults(); }
   view = "ending"; tiles.forEach(t => t.classList.add("fall")); faded = setTimeout(() => { if (phase === "rest") { show("rest"); $("res").scrollTop = 0; drawResults(); } }, calm ? 0 : 1000);
 }
-$("again").onclick = () => { if (others().length) return; t0 = Math.round(now()); board = null; key = ""; phase = ""; $("again").blur(); tick(); };
+$("again").onclick = () => { if (!free()) return; if (others().length) beats = 10 + Math.max(beats, ...here().map(p => p.presence.k | 0)); /* now I hold the clock, so everyone follows */ t0 = Math.round(now()); board = null; key = ""; phase = ""; $("again").blur(); tick(); };
 
 /* ---------- lobby: the board plays itself, which is all the rules there are ---------- */
 const DEMO = {"letters":"inkleeshrsdwtprolay","paths":[[11,15,14,10,6],[12,7,8,4,5],[13,16,17,18],[3,0,1,2]]};
