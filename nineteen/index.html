@@ -26,7 +26,7 @@ main{position:relative;height:100%;max-width:640px;margin:auto;padding:max(12px,
 #again{position:absolute;right:0;width:44px;height:44px;padding:11px;background:none;color:var(--soft);transition:rotate .5s var(--spring)}
 #again:hover{color:var(--ink);rotate:-90deg}
 svg{display:block}
-#who{display:flex;gap:4px 18px;max-width:100%;overflow-x:auto;scrollbar-width:none;margin:0;padding:0 4px;list-style:none;min-height:24px;flex:none}
+#who{display:flex;gap:4px 18px;width:100%;justify-content:safe center;overflow-x:auto;scrollbar-width:none;margin:0;padding:0 4px;list-style:none;min-height:24px;flex:none}
 #who li{white-space:nowrap;color:var(--soft)}#who li.me{color:var(--ink);font-weight:600}#who li.gone{opacity:.5}
 #who b{font-variant-numeric:tabular-nums;margin-left:5px;display:inline-block}
 #slot{flex:none;height:52px;min-width:52px;padding:0 24px;background:none;font-size:30px;font-weight:700;line-height:1;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);display:flex;align-items:center;gap:12px;transition:background .15s,color .15s}
@@ -160,17 +160,17 @@ function makeBoard(key) {
 /* ---------- the network: public Nostr relays, no server and no accounts ----------
    Live play: short-lived signed notes, one key per tab. Leaderboard: one signed record per name and browser. */
 const RELAYS = window.RELAYS ?? ["wss://relay.damus.io", "wss://relay.primal.net", "wss://offchain.pub", "wss://nostr.oxtr.dev", "wss://nos.lol"];
-const TOPIC = window.TOPIC ?? "nineteen-trial", LIVE = 21919, RECORD = 30078;
+const TOPIC = window.TOPIC ?? "nineteen-trial", LIVE = 21919, RECORD = 30078, LAUNCH = 1798160400;
 function network(now, onRecord) {
   const tab = Signer(), me = tab.pubkey, all = new Map(), subs = new Set(), links = new Set(), records = new Map();
-  let mine = {}, list = [], timer = 0, sent = 0;
+  let mine = {}, list = [], timer = 0, sent = 0; const wakes = [];
   const sec = () => Math.floor(now() / 1000);
   const send = (m, to = links) => { const s = JSON.stringify(m); for (const ws of to) if (ws.readyState === 1) ws.send(s); };
   const say = (m, to) => send(["EVENT", tab.sign(LIVE, [["t", TOPIC]], JSON.stringify(m), sec())], to);
   const tell = () => { list = [...all].map(([peer, x]) => ({ peer, presence: x.p, sameTab: peer === me })); subs.forEach(f => f()); };
   const flush = () => { timer = 0; sent = Date.now(); say({ s: Math.round(now()), p: mine }); };
   const net = {
-    peers: () => list, onPeers(f) { subs.add(f); f(); }, up: () => links.size > 0, since: 0,
+    peers: () => list, onPeers(f) { subs.add(f); f(); }, up: () => links.size > 0, since: 0, wake: () => wakes.forEach(f => f()),
     presence(p) { Object.assign(mine, p); all.set(me, { p: { ...mine }, seen: Infinity }); if (!timer) timer = setTimeout(flush, Math.max(0, 700 - (Date.now() - sent))); },
     record(signer, d, body) { const e = signer.sign(RECORD, [["d", d], ["t", TOPIC]], JSON.stringify(body), sec()); keep(e); send(["EVENT", e]); },
     records, keep: e => keep(e)
@@ -190,9 +190,9 @@ function network(now, onRecord) {
   setInterval(() => { let gone = false; for (const [k, x] of all) if (Date.now() - x.seen > 20000) gone = all.delete(k); if (gone) tell(); }, 2000);
   addEventListener("pagehide", () => say({ bye: 1 }));
   for (const url of RELAYS) {
-    let wait = 1000;
+    let wait = 1000, again = 0;
     const open = () => {
-      const has = new Set(); let ws; try { ws = new WebSocket(url); } catch { return; }
+      clearTimeout(again); again = 0; const has = new Set(); let ws; try { ws = new WebSocket(url); } catch { return; }
       ws.onopen = () => { send(["REQ", "live", { kinds: [LIVE], "#t": [TOPIC], since: sec() - 15 }], [ws]); send(["REQ", "best", { kinds: [RECORD], "#t": [TOPIC], limit: 500 }], [ws]); };
       ws.onmessage = m => {
         let a; try { a = JSON.parse(m.data); } catch { return; }
@@ -202,9 +202,9 @@ function network(now, onRecord) {
         // hand this relay the records it has lost, so the leaderboard outlives any one relay
         else if (a[0] === "EOSE") [...records.values()].filter(e => !has.has(e.id)).slice(0, 25).forEach(e => send(["EVENT", e], [ws]));
       };
-      ws.onclose = () => { links.delete(ws); setTimeout(open, wait); wait = Math.min(wait * 2, 60000); };
+      ws.onclose = () => { links.delete(ws); again = setTimeout(open, wait); wait = Math.min(wait * 2, 60000); };
     };
-    open();
+    open(); wakes.push(() => { wait = 1000; if (again) open(); });
   }
   return net;
 }
@@ -214,20 +214,20 @@ const $ = id => document.getElementById(id), body = document.body;
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, SPRING = "cubic-bezier(.3,1.5,.5,1)";
 let net = null, opened = Date.now(), off = 0, view = "";
 let id = "", name = "", playing = false, beats = 0, t0 = 0;
-let key = "", phase = "", board = null, mine = [], touched = false, resumed = null;
+let key = "", phase = "", board = null, mine = [], touched = false;
 let path = [], typed = "", drag = null, tail = null, tiles = [];
 const crowd = new Map(); // everyone seen this round: id -> {name, w, here}
 const now = () => Date.now() + off;
 const clean = n => String(n ?? "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 14) || "?";
 const store = { get(s, k) { try { return JSON.parse(window[s].getItem(k)); } catch { return null; } }, set(s, k, v) { try { window[s].setItem(k, JSON.stringify(v)); } catch {} } };
-const save = () => store.set("sessionStorage", "nineteen", { id, name, playing, t0, key, mine });
+const save = () => { const s = { name, playing, t0, key, mine }; store.set("sessionStorage", "nineteen", s); if (playing) store.set("localStorage", "nineteen-round", s); };
 const sum = words => words.reduce((s, w) => s + pts(w), 0);
 
 const here = () => (net?.peers() ?? []).filter(p => p.presence?.p && typeof p.presence.t0 === "number" && p.presence.t0 < now() + 6e4);
 const others = () => here().filter(p => !p.sameTab);
 // the longest-playing person holds the clock; everyone else follows it
 const lead = () => here().sort((a, b) => (b.presence.k | 0) - (a.presence.k | 0) || (a.peer < b.peer ? -1 : 1))[0];
-const publish = () => net?.presence({ id, n: name, p: playing, k: beats, t0, r: key, w: mine.join(",").slice(0, 3000) });
+const publish = () => net?.presence({ id, n: name, p: playing, k: beats, t0, r: key, w: mine.join(",").slice(0, 3000), x: [...crowd].filter(([, c]) => !c.here && c.w).slice(0, 12).map(([i, c]) => [i, c.name, c.w.slice(0, 600)]) });
 
 // a phone with a wrong clock still lands on the same second: ask the site what time it is
 async function syncClock() {
@@ -242,28 +242,39 @@ function heard() {
   tick();
 }
 function gather() {
-  for (const c of crowd.values()) c.here = false;
-  for (const { presence: p } of others()) if (p.r === key && typeof p.id === "string" && p.id !== id) crowd.set(p.id, { name: clean(p.n), w: String(p.w ?? ""), here: true });
+  const were = new Set([...crowd.values()].filter(c => c.here && c.w)); for (const c of crowd.values()) c.here = false;
+  for (const { presence: p } of others()) if (p.r === key && typeof p.id === "string" && p.id !== id) {
+    const w = String(p.w ?? ""), c = crowd.get(p.id); crowd.set(p.id, { name: clean(p.n), w: c && c.w.length > w.length ? c.w : w, here: true });
+  }
+  if ([...crowd.values()].filter(c => c.here && c.w).length < were.size) publish();
+  // players pass on who has left, so a newcomer sees the whole round
+  for (const { presence: p } of others()) if (p.r === key && Array.isArray(p.x)) for (const q of p.x.slice(0, 12)) if (Array.isArray(q) && typeof q[0] === "string" && q[0] !== id && !crowd.get(q[0])?.here) crowd.set(q[0], { name: clean(q[1]), w: String(q[2] ?? ""), here: false });
   if (phase === "play") drawWho(); else if (view === "rest") drawResults(true);
 }
 function ranking() {
   const rows = [{ id, name, words: mine, me: true, here: true }];
   for (const [i, c] of crowd) { const words = [...new Set(c.w.split(","))].filter(w => board.all.has(w)); if (c.here || words.length) rows.push({ id: i, name: c.name, words, here: c.here }); }
+  // someone who dropped out and came back on another device keeps one row
+  for (const gone of rows.filter(r => !r.here)) { const back = rows.find(r => r.here && r.name.toLowerCase() === gone.name.toLowerCase()); if (back) { back.words = [...new Set([...back.words, ...gone.words])]; rows.splice(rows.indexOf(gone), 1); } }
   rows.forEach(r => r.score = sum(r.words));
   return rows.sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
 }
 
 /* ---------- leaderboard across games ---------- */
 let own = { secret: "", by: {} }, signer = null;
-function bank() { // add this round to my running total, once
-  const s = sum(mine), k = name.toLowerCase(); if (!s) return; const r = own.by[k] ??= { t: 0, g: 0, last: "" };
-  if (r.last === key) return; r.t += s; r.g++; r.last = key; store.set("localStorage", "nineteen-me", own);
-  net?.record(signer, TOPIC + ":" + k, { n: name, t: r.t, g: r.g });
+function bank(now) { // my running total: finished rounds plus the one in play, so leaving early keeps your points
+  const s = sum(mine), k = name.toLowerCase(); if (!s) return; const r = own.by[k] ??= { t: 0, g: 0, key: "", s: 0 };
+  if (r.key !== key) { r.t += r.s | 0; r.g++; r.key = key; } r.s = s; store.set("localStorage", "nineteen-me", own);
+  const send = () => { clearTimeout(bankTimer); bankTimer = 0; banked = Date.now(); net?.record(signer, TOPIC + ":" + k, { n: name, t: r.t + r.s, g: r.g }); };
+  if (now) send(); else bankTimer ||= setTimeout(send, Math.max(1500, 15000 - (Date.now() - banked)));
 }
+let bankTimer = 0, banked = 0;
+const bankNow = () => { if (bankTimer) bank(true); };
 function standings() {
   const by = new Map();
   for (const e of net?.records.values() ?? []) {
     let b; try { b = JSON.parse(e.content); } catch { continue; }
+    if (e.created_at < LAUNCH && /^(ana|bo)$/i.test(b?.n)) continue; // the two test players from launch day
     if (!b || !Number.isInteger(b.t) || !Number.isInteger(b.g) || b.t < 1 || b.g < 1 || b.t > b.g * 600) continue;
     const n = clean(b.n), k = n.toLowerCase(), r = by.get(k); if (r) r.t += b.t; else by.set(k, { n, t: b.t });
   }
@@ -341,7 +352,7 @@ function addFound(w, first) { const li = make("li", "", w); li.dataset.w = w; $(
 function submit(end) {
   const w = typed, p = path; if (!w) return; tail = null;
   if (board.all.has(w) && p.length === w.length && !mine.includes(w)) {
-    mine.push(w); addFound(w); save(); publish(); drawWho(); $("say").textContent = `${w}, plus ${pts(w)}`;
+    mine.push(w); addFound(w); save(); publish(); bank(); drawWho(); $("say").textContent = `${w}, plus ${pts(w)}`;
     if (!calm) {
       p.forEach((c, i) => tiles[c].animate?.([{ transform: "none" }, { transform: "translateY(-22%) scale(1.12)" }, { transform: "none" }], { duration: 320, delay: i * 45, easing: "ease-out" }));
       const a = $("slot").getBoundingClientRect(), b = document.querySelector("#who .me b")?.getBoundingClientRect(), f = make("div", "fly", "+" + pts(w));
@@ -417,12 +428,13 @@ let faded = 0;
 function startRound(k, inPlay) {
   if (key && board && !touched && phase === "rest") { playing = false; key = ""; board = null; phase = ""; crowd.clear(); mine = []; save(); publish(); lobby(); return; } // nobody at the keys
   clearTimeout(faded); key = k; board = makeBoard(k); crowd.clear(); touched = false; phase = "";
-  mine = resumed?.key === k ? resumed.mine.filter(w => board.all.has(w)) : []; if (mine.length) touched = true; resumed = null;
+  const s = store.get("localStorage", "nineteen-round"), same = s?.key === k && s.name?.toLowerCase() === name.toLowerCase() && Array.isArray(s.mine);
+  mine = same ? s.mine.filter(w => board.all.has(w)) : []; if (mine.length) touched = true;
   $("found").replaceChildren(); $("who").replaceChildren(); mine.forEach(w => addFound(w, true)); show(inPlay ? "play" : "rest"); if (inPlay) { deal(board.letters); phase = "play"; }
   save(); publish(); gather(); if (inPlay) drawWho();
 }
 function endRound() {
-  const wasPlaying = phase === "play"; if (wasPlaying) { submit(true); bank(); } phase = "rest"; drag = null; setPath([]);
+  const wasPlaying = phase === "play"; if (wasPlaying) { submit(true); bank(true); } phase = "rest"; drag = null; setPath([]);
   $("found").hidden = $("slot").hidden = $("who").hidden = true;
   if (!wasPlaying) { show("rest"); return drawResults(); }
   view = "ending"; tiles.forEach(t => t.classList.add("fall")); faded = setTimeout(() => { if (phase === "rest") { show("rest"); $("res").scrollTop = 0; drawResults(); } }, calm ? 0 : 1000);
@@ -441,11 +453,11 @@ const getWords = () => loading ??= fetch("words.json").then(r => { if (!r.ok) th
 async function join(fresh) {
   if (playing || $("go").disabled) return; $("go").disabled = true;
   try {
-    await Promise.all([getWords(), ready]);
+    await Promise.all([getWords(), started]);
     // give the network a moment to say who is already playing
     const from = Date.now(); while (Date.now() - from < 4000 && !others().length && !(net?.since && Date.now() - net.since > 900)) await new Promise(r => setTimeout(r, 80));
     const boss = others().length ? lead() : null; if (boss) t0 = boss.presence.t0; else if (fresh) t0 = Math.round(now());
-    playing = true; beats = 0; key = ""; board = null; phase = ""; document.activeElement?.blur(); tick();
+    id = signer.pubkey.slice(0, 16) + name.toLowerCase(); playing = true; beats = 0; key = ""; board = null; phase = ""; document.activeElement?.blur(); tick();
   } catch { $("say").textContent = "Could not load. Try again."; $("join").animate?.([0, -9, 8, -6, 4, 0].map(x => ({ transform: `translateX(${x}px)` })), 320); }
   $("go").disabled = false;
 }
@@ -453,17 +465,17 @@ $("join").onsubmit = e => { e.preventDefault(); if (!$("name").value.trim()) ret
 
 async function start() {
   const s = store.get("sessionStorage", "nineteen") ?? {}, me = store.get("localStorage", "nineteen-me");
-  id = typeof s.id === "string" ? s.id : Math.random().toString(36).slice(2, 12); name = s.name || store.get("localStorage", "nineteen-name") || ""; $("name").value = name;
+  name = s.name || store.get("localStorage", "nineteen-name") || ""; $("name").value = name;
   lobby(); getWords().catch(() => {}); if (matchMedia("(pointer:fine)").matches) $("name").focus();
   await ready;
   signer = Signer(me?.secret); own = { secret: signer.secret, by: me?.by && typeof me.by === "object" ? me.by : {} }; store.set("localStorage", "nineteen-me", own);
-  net = network(now, recordsChanged); 
-  if (s.playing && name && Array.isArray(s.mine) && s.key === `${s.t0}:${Math.floor((now() - s.t0) / CYCLE)}`) { t0 = s.t0; resumed = s; join(false); }
-  net.onPeers(heard); setInterval(tick, 200);
+  net = network(now, recordsChanged); for (const e of store.get("localStorage", "nineteen-records") ?? []) net.keep(e);
+  if (s.playing && name && Array.isArray(s.mine) && s.key === `${s.t0}:${Math.floor((now() - s.t0) / CYCLE)}`) { t0 = s.t0; join(false); }
+  net.onPeers(heard); setInterval(tick, 200); addEventListener("pagehide", bankNow);
   setInterval(() => { if (playing) { beats++; publish(); } }, 6000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) syncClock().then(() => { if (playing) publish(); tick(); }); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) return bankNow(); net.wake(); syncClock().then(() => { if (playing) publish(); tick(); }); });
 }
-start();
+const started = start();
 }
 </script>
 </body>
