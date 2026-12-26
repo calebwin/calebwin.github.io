@@ -64,7 +64,7 @@ form:focus-within{outline:3px solid var(--hot);outline-offset:2px}
 #best:empty{display:none}
 #best li{display:flex;align-items:center;gap:10px;animation:rise .5s var(--spring) backwards;animation-delay:calc(var(--i)*60ms)}
 #best span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#best b{font-variant-numeric:tabular-nums}
-#best svg{width:20px;flex:none}#best li:first-child{font-weight:700}#best li:not(:first-child){padding-left:30px}#best .me{color:var(--hot)}
+#best svg{width:20px;flex:none}#best li:has(svg){font-weight:700}#best li:not(:has(svg)){padding-left:30px}#best .new>*{opacity:.5}#best .me{color:var(--hot)}
 [data-view=rest] #best{padding-top:22px;border-top:2px solid var(--ink)}
 #off{position:fixed;left:16px;bottom:16px;width:22px;color:var(--soft)}
 main>:not(#board,#top,#say){animation:in .45s cubic-bezier(.2,.8,.2,1) backwards}
@@ -92,7 +92,7 @@ main>:not(#board,#top,#say){animation:in .45s cubic-bezier(.2,.8,.2,1) backwards
   <form id="join" autocomplete="off"><input id="name" maxlength="14" placeholder="name" aria-label="Your name" enterkeyhint="go" autocapitalize="words" spellcheck="false"><button id="go" aria-label="Play"><svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="3" stroke-linejoin="round"><path d="M7.5 5v14l11-7z"/></svg></button></form>
   <p id="live" role="status"></p>
   <section id="res" hidden><ol id="rows"></ol><div id="miss" class="w"></div></section>
-  <ol id="best" aria-label="Leaderboard, all games"></ol>
+  <ol id="best" aria-label="Leaderboard, points per round"></ol>
   <svg id="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" role="img" aria-label="Offline, playing alone" hidden><title>Offline, playing alone</title><path d="M4 10a12 12 0 0 1 16 0M8 14.5a6 6 0 0 1 8 0M12 19h.01M4 3l16 18"/></svg>
   <div id="say" class="sr" aria-live="polite"></div>
 </main>
@@ -172,7 +172,7 @@ function network(now, onRecord) {
   const net = {
     peers: () => list, onPeers(f) { subs.add(f); f(); }, up: () => links.size > 0, since: 0, wake: () => wakes.forEach(f => f()),
     presence(p) { Object.assign(mine, p); all.set(me, { p: { ...mine }, seen: Infinity }); if (!timer) timer = setTimeout(flush, Math.max(0, 700 - (Date.now() - sent))); },
-    record(signer, d, body) { const e = signer.sign(RECORD, [["d", d], ["t", TOPIC]], JSON.stringify(body), sec()); keep(e); send(["EVENT", e]); },
+    record(signer, d, body) { const e = signer.sign(RECORD, [["d", d], ["t", TOPIC]], JSON.stringify(body), Math.max(sec(), (records.get(signer.pubkey + d)?.created_at ?? 0) + 1)); keep(e); send(["EVENT", e]); },
     records, keep: e => keep(e)
   };
   function keep(e) { // newest record per key wins; anyone may pass on a signed record but not change it
@@ -220,7 +220,7 @@ const crowd = new Map(); // everyone seen this round: id -> {name, w, here}
 const now = () => Date.now() + off;
 const clean = n => String(n ?? "").replace(/[\p{C}\s]+/gu, " ").trim().slice(0, 14) || "?";
 const store = { get(s, k) { try { return JSON.parse(window[s].getItem(k)); } catch { return null; } }, set(s, k, v) { try { window[s].setItem(k, JSON.stringify(v)); } catch {} } };
-const save = () => { const s = { name, playing, clock, recent, key, mine }; store.set("sessionStorage", "nineteen", s); if (playing) store.set("localStorage", "nineteen-round", s); };
+const save = () => { const s = { name, playing, clock, recent, key, mine, early }; store.set("sessionStorage", "nineteen", s); if (playing) store.set("localStorage", "nineteen-round", s); };
 const sum = words => words.reduce((s, w) => s + pts(w), 0);
 
 const here = () => (net?.peers() ?? []).filter(p => p.presence?.p && typeof p.presence.t0 === "number" && p.presence.t0 < now() + 6e4);
@@ -253,7 +253,7 @@ function settle({ round, t0, inPlay, ms }) { // more people and more games in th
   clock = { e: clock.e, b: t0, n: round, x: old ? 0 : 1000 * Math.min(MORE / 1000, Math.min(14, 2 * (people - 1)) + Math.min(6, recent.length)) }; save(); publish();
 }
 // anyone may restart unless someone else has points this round and touched the game in the last minute
-const AWAY = 60000; let acted = Date.now(); for (const e of ["keydown", "pointerdown"]) addEventListener(e, () => { if (playing && Date.now() - acted > AWAY) setTimeout(publish); acted = Date.now(); }, true);
+const AWAY = 60000, LATE = 60000; let acted = Date.now(); for (const e of ["keydown", "pointerdown"]) addEventListener(e, () => { if (playing && Date.now() - acted > AWAY) setTimeout(publish); acted = Date.now(); }, true);
 const free = () => !board || !others().some(({ presence: p }) => p.r === key && p.id !== id && !p.i && String(p.w ?? "").split(",").some(w => board.all.has(w)));
 const publish = () => net?.presence({ id, n: name, p: playing, k: beats, i: Date.now() - acted > AWAY, t0: where().t0, q: [clock.e, clock.b, clock.n, clock.x], h: recent, r: key, w: mine.join(",").slice(0, 3000), x: [...crowd].filter(([, c]) => !c.here && c.w).slice(0, 12).map(([i, c]) => [i, c.name, c.w.slice(0, 600)]) });
 
@@ -277,7 +277,7 @@ function gather() {
   if ([...crowd.values()].filter(c => c.here && c.w).length < were.size) publish();
   // players pass on who has left, so a newcomer sees the whole round
   for (const { presence: p } of others()) if (p.r === key && Array.isArray(p.x)) for (const q of p.x.slice(0, 12)) if (Array.isArray(q) && typeof q[0] === "string" && q[0] !== id && !crowd.get(q[0])?.here) crowd.set(q[0], { name: clean(q[1]), w: String(q[2] ?? ""), here: false });
-  if (phase === "play") drawWho(); else if (view === "rest") drawResults(true);
+  bank(); if (phase === "play") drawWho(); else if (view === "rest") drawResults(true);
 }
 function ranking() {
   const rows = [{ id, name, words: mine, me: true, here: true }];
@@ -290,29 +290,37 @@ function ranking() {
 
 /* ---------- leaderboard across games ---------- */
 let own = { secret: "", by: {} }, signer = null;
-function bank(now) { // my running total: finished rounds plus the one in play, so leaving early keeps your points
-  const s = sum(mine), k = name.toLowerCase(); if (!s) return; const r = own.by[k] ??= { t: 0, g: 0, key: "", s: 0 };
-  if (r.key !== key) { r.t += r.s | 0; r.g++; r.key = key; } r.s = s; store.set("localStorage", "nineteen-me", own);
-  const send = () => { clearTimeout(bankTimer); bankTimer = 0; banked = Date.now(); net?.record(signer, TOPIC + ":" + k, { n: name, t: r.t + r.s, g: r.g }); };
-  if (now) send(); else bankTimer ||= setTimeout(send, Math.max(1500, 15000 - (Date.now() - banked)));
+/* Only shared rounds count: someone else has to find a word in it too, and I have to be there from its first minute.
+   The board ranks by points per round, so playing more doesn't lift anyone by itself. t: points in counted rounds before this one, g: rounds counted, s: points in the latest one. */
+let early = false;
+const shared = () => early && [...crowd].some(([i, c]) => i.slice(0, 16) !== id.slice(0, 16) && c.name.toLowerCase() !== name.toLowerCase() && c.w.split(",").some(w => board.all.has(w)));
+function bank() {
+  const s = sum(mine), k = name.toLowerCase(), old = own.by[k]; if (!s || (old?.key === key ? old.s === s : !shared())) return;
+  const r = own.by[k] ??= { t: 0, g: 0, key: "", s: 0 }; if (r.key !== key) { r.t += r.s | 0; r.g++; r.key = key; }
+  r.s = s; r.n = name; r.d = 1; store.set("localStorage", "nineteen-me", own); if (phase === "rest") send();
 }
-let bankTimer = 0, banked = 0;
-const bankNow = () => { if (bankTimer) bank(true); };
+// sent when the round is over or the page goes away, so nobody's average dips while they play
+function send() {
+  let any = false; for (const k in own.by) { const r = own.by[k]; if (!r.d || !net) continue; r.d = 0; any = true; net.record(signer, TOPIC + ":" + k, { n: r.n, t: r.t + r.s, g: r.g }); }
+  if (any) store.set("localStorage", "nineteen-me", own);
+}
+const RANKED = 3; // rounds it takes to be ranked, so one lucky board doesn't top the list
 function standings() {
   const by = new Map();
   for (const e of net?.records.values() ?? []) {
     let b; try { b = JSON.parse(e.content); } catch { continue; }
     if (e.created_at < LAUNCH && /^(ana|bo)$/i.test(b?.n)) continue; // the two test players from launch day
     if (!b || !Number.isInteger(b.t) || !Number.isInteger(b.g) || b.t < 1 || b.g < 1 || b.t > b.g * 600) continue;
-    const n = clean(b.n), k = n.toLowerCase(), r = by.get(k); if (r) r.t += b.t; else by.set(k, { n, t: b.t });
+    const n = clean(b.n), k = n.toLowerCase(), r = by.get(k); if (r) { r.t += b.t; r.g += b.g; } else by.set(k, { n, t: b.t, g: b.g });
   }
-  return [...by.values()].sort((a, b) => b.t - a.t || (a.n < b.n ? -1 : 1));
+  const all = [...by.values()]; for (const r of all) { r.avg = r.t / r.g; r.new = r.g < RANKED; }
+  return all.sort((a, b) => a.new - b.new || b.avg - a.avg || (a.n < b.n ? -1 : 1));
 }
 const CROWN = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l4.6 4L12 4l4.4 7L21 7l-1.8 11.5H4.8z"/></svg>';
 let bestSeen = "", bestTimer = 0;
 function drawBest() {
-  const all = standings(), box = $("best"), rows = all.slice(0, view === "rest" ? 8 : 5), sig = view + JSON.stringify(rows); if (sig === bestSeen) return; bestSeen = sig;
-  box.replaceChildren(...rows.map((r, i) => { const li = make("li", playing && r.n.toLowerCase() === name.toLowerCase() ? "me" : ""); li.style.setProperty("--i", i); if (!i) li.innerHTML = CROWN; li.append(make("span", "", r.n), make("b", "", r.t)); return li; }));
+  const all = standings(), box = $("best"), rows = all.slice(0, view === "rest" ? 8 : 5).map(r => ({ n: r.n, v: Math.round(r.avg), new: r.new })), sig = view + JSON.stringify(rows); if (sig === bestSeen) return; bestSeen = sig;
+  box.replaceChildren(...rows.map((r, i) => { const li = make("li", (playing && r.n.toLowerCase() === name.toLowerCase() ? "me" : "") + (r.new ? " new" : "")); li.style.setProperty("--i", i); if (!i && !r.new) li.innerHTML = CROWN; li.append(make("span", "", r.n), make("b", "", r.v)); return li; }));
 }
 const recordsChanged = () => { bestTimer ||= setTimeout(() => { bestTimer = 0; drawBest(); store.set("localStorage", "nineteen-records", [...net.records.values()].sort((a, b) => b.created_at - a.created_at).slice(0, 200)); }, 250); };
 
@@ -457,15 +465,16 @@ function tick() {
 }
 let faded = 0;
 function startRound(k, inPlay) {
+  send(); // a restart ends the last round early
   if (key && board && !touched && phase === "rest") { playing = false; key = ""; board = null; phase = ""; crowd.clear(); mine = []; save(); publish(); lobby(); return; } // nobody at the keys
   clearTimeout(faded); key = k; board = makeBoard(k); crowd.clear(); touched = !inPlay; phase = ""; // joining while the scores show counts as being here
   const s = store.get("localStorage", "nineteen-round"), same = s?.key === k && s.name?.toLowerCase() === name.toLowerCase() && Array.isArray(s.mine);
-  mine = same ? s.mine.filter(w => board.all.has(w)) : []; if (mine.length) touched = true;
+  mine = same ? s.mine.filter(w => board.all.has(w)) : []; early = same ? s.early !== false : inPlay && where().ms > PLAY - LATE; if (mine.length) touched = true;
   $("found").replaceChildren(); $("who").replaceChildren(); mine.forEach(w => addFound(w, true)); show(inPlay ? "play" : "rest"); if (inPlay) { deal(board.letters); phase = "play"; }
   save(); publish(); gather(); if (inPlay) drawWho();
 }
 function endRound() {
-  const wasPlaying = phase === "play"; if (wasPlaying) { submit(true); bank(true); const [a, n] = key.split(":").map(Number); if (ranking().some(r => r.score)) lately([a + n * CYCLE]); } phase = "rest"; drag = null; setPath([]);
+  const wasPlaying = phase === "play"; if (wasPlaying) { submit(true); bank(); const [a, n] = key.split(":").map(Number); if (ranking().some(r => r.score)) lately([a + n * CYCLE]); } phase = "rest"; send(); drag = null; setPath([]);
   $("found").hidden = $("slot").hidden = $("who").hidden = true;
   if (!wasPlaying) { show("rest"); return drawResults(); }
   view = "ending"; tiles.forEach(t => t.classList.add("fall")); faded = setTimeout(() => { if (phase === "rest") { show("rest"); $("res").scrollTop = 0; drawResults(); } }, calm ? 0 : 1000);
@@ -502,10 +511,10 @@ async function start() {
   signer = Signer(me?.secret); own = { secret: signer.secret, by: me?.by && typeof me.by === "object" ? me.by : {} }; store.set("localStorage", "nineteen-me", own);
   net = network(now, recordsChanged); for (const e of store.get("localStorage", "nineteen-records") ?? []) net.keep(e);
   if (Array.isArray(s.recent)) lately(s.recent);
-  const was = s.clock && int(s.clock.b) ? s.clock : int(s.t0) ? begin(s.t0) : null; if (was && s.playing && name && Array.isArray(s.mine) && s.key === where(now(), was).key) { clock = was; join(false); }
-  net.onPeers(heard); setInterval(tick, 200); addEventListener("pagehide", bankNow);
+  const was = s.clock && int(s.clock.b) ? s.clock : int(s.t0) ? begin(s.t0) : null; if (was && s.playing && name && Array.isArray(s.mine) && s.key === where(now(), was).key) { clock = was; join(false); } else send(); // points from a round whose page closed too fast
+  net.onPeers(heard); setInterval(tick, 200); addEventListener("pagehide", send);
   setInterval(() => { if (playing) { beats++; publish(); } }, 6000);
-  document.addEventListener("visibilitychange", () => { if (document.hidden) return bankNow(); net.wake(); syncClock().then(() => { if (playing) publish(); tick(); }); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) return send(); net.wake(); syncClock().then(() => { if (playing) publish(); tick(); }); });
 }
 const started = start();
 }
